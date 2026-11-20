@@ -6,6 +6,40 @@ mkcd() {
   mkdir -p "$1" && cd "$1"
 }
 
+# Extract most common archive formats in place.
+extract() {
+  emulate -L zsh
+
+  if (( $# != 1 )); then
+    print -u2 'usage: extract <archive>'
+    return 1
+  fi
+
+  local file=$1
+  if [[ ! -f $file ]]; then
+    print -u2 "extract: not a file: $file"
+    return 1
+  fi
+
+  case $file in
+    *.tar.bz2|*.tbz2)  tar xjf "$file" ;;
+    *.tar.gz|*.tgz)    tar xzf "$file" ;;
+    *.tar.xz|*.txz)    tar xJf "$file" ;;
+    *.tar.zst|*.tzst)  tar --zstd -xf "$file" ;;
+    *.tar)             tar xf "$file" ;;
+    *.bz2)             bunzip2 -- "$file" ;;
+    *.gz)              gunzip -- "$file" ;;
+    *.xz)              unxz -- "$file" ;;
+    *.zst)             unzstd -- "$file" ;;
+    *.zip)             unzip "$file" ;;
+    *.rar)             unrar x "$file" ;;
+    *.7z)              7z x "$file" ;;
+    *.Z)               uncompress "$file" ;;
+    *.ace)             unace x "$file" ;;
+    *) print -u2 "extract: unsupported archive: $file"; return 1 ;;
+  esac
+}
+
 # Update lazygit (portable across Linux/macOS and arch; prefers brew when present)
 update-lazygit() {
   local arch os version

@@ -1,6 +1,19 @@
 alias c="clear"
 alias e="exit"
 alias r="reset"
+
+# Navigation (AUTO_CD already handles `..`)
+alias ...='cd ../..'
+alias back='cd "$OLDPWD"'
+
+# Safety nets: confirm overwrites/removals, preserve root, create parents
+alias cp='cp -iv'
+alias mv='mv -iv'
+alias mkdir='mkdir -pv'
+alias rm='rm -I --preserve-root'
+alias chown='chown --preserve-root'
+alias chmod='chmod --preserve-root'
+alias chgrp='chgrp --preserve-root'
 alias icat="kitty +kitten icat"
 alias zshconfig="$EDITOR ~/.zshrc"
 alias reload="source ~/.zshrc"

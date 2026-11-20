@@ -11,6 +11,7 @@ source "$ZSH_CONFIG/tools.zsh"
 source "$ZSH_CONFIG/fzf.zsh"
 source "$ZSH_CONFIG/aliases.zsh"
 source "$ZSH_CONFIG/functions.zsh"
+source "$ZSH_CONFIG/autols.zsh"
 source "$ZSH_CONFIG/options.zsh"
 source "$ZSH_CONFIG/starship.zsh"
 
