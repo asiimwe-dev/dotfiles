@@ -57,7 +57,7 @@ precmd_functions+=(_starship_restore_prompt)
 _starship_persist() {
   export STARSHIP_TRANSIENT="$1"
   local dir="${XDG_STATE_HOME:-$HOME/.local/state}"
-  mkdir -p "$dir" 2>/dev/null || true
+  command mkdir -p "$dir" 2>/dev/null || true
   print -r -- "$1" > "$dir/starship.transient"
 }
 starship-transient() {
@@ -92,7 +92,9 @@ _starship_sudo_probe() {
      || (( EPOCHREALTIME - ${_SSUDO_T:-0} > 5 )); then
     _SSUDO_T=$EPOCHREALTIME
     local tmp="$cache.tmp.$$.$RANDOM"   # unique per job: concurrent checks (multi-shell) must not share a tmp path
-    ( if timeout 3 sudo -Nnv >/dev/null 2>&1; then print -r -- 1; else print -r -- 0; fi ) >| "$tmp" && mv -f "$tmp" "$cache" || rm -f "$tmp" &!
+    # `command mv` bypasses the interactive `mv -iv` alias: this runs on every
+    # prompt and must never print a "renamed ..." line.
+    ( if timeout 3 sudo -Nnv >/dev/null 2>&1; then print -r -- 1; else print -r -- 0; fi ) >| "$tmp" && command mv -f "$tmp" "$cache" || rm -f "$tmp" &!
     _SSUDO_PID=$!
   fi
   if [[ -r $cache && $(<"$cache") == 1 ]]; then

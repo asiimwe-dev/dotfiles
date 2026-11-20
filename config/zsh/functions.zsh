@@ -72,9 +72,9 @@ update-lazygit() {
   echo "Downloading lazygit ${version} for ${os}/${arch}..."
   curl -fSL "https://github.com/jesseduffield/lazygit/releases/download/v${version}/lazygit_${version}_${os}_${arch}.tar.gz" | tar xzf - -C /tmp lazygit
 
-  mkdir -p "$HOME/.local/bin"
+  command mkdir -p "$HOME/.local/bin"
   install -m755 /tmp/lazygit "$HOME/.local/bin/lazygit"
-  rm -f /tmp/lazygit
+  command rm -f /tmp/lazygit
 
   echo "Successfully updated to ${version}!"
 }

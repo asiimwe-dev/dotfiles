@@ -15,7 +15,7 @@
 # Cache dir used by vendored lib files (grep aliases, appearance probes,
 # completion dump).
 export ZSH_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
-mkdir -p "$ZSH_CACHE_DIR"
+command mkdir -p "$ZSH_CACHE_DIR"
 
 # Behavior flags consumed by the vendored files (were set in the old plugins.zsh)
 COMPLETION_WAITING_DOTS=true
