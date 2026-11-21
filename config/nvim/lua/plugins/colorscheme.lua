@@ -19,7 +19,7 @@ return {
 				functions = {},
 				variables = {},
 				sidebars = "dark",
-				floats = "dark",
+				floats = "transparent",
 			},
 			on_highlights = function(hl)
 				-- ─────────────────────────────────────────────────────────────
