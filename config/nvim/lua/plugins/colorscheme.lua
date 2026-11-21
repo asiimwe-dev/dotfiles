@@ -22,6 +22,15 @@ return {
 				floats = "dark",
 			},
 			on_highlights = function(hl)
+				-- ─────────────────────────────────────────────────────────────
+				-- Readability: lift only the neutral text/comment/selection
+				-- colours. Syntax hues stay exactly as Solarized Osaka ships.
+				-- LineNr follows P.comment via config/line_number_hl.lua.
+				-- ─────────────────────────────────────────────────────────────
+				hl.Normal = { fg = P.fg }
+				hl.Comment = { fg = P.comment, italic = true }
+				hl.Visual = { bg = P.selection }
+
 				-- Diagnostics undercurl (keep as-is)
 				hl.DiagnosticUnderlineError = { undercurl = true, sp = P.red }
 				hl.DiagnosticUnderlineWarn = { undercurl = true, sp = P.yellow }

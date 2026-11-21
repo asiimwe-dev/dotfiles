@@ -36,7 +36,7 @@ function M.apply(mode, force)
 	last_key = key
 
 	local style = P.mode[key]
-	local number_fg = M.dim_numbers and P.muted or style.fg
+	local number_fg = M.dim_numbers and P.comment or style.fg
 
 	vim.api.nvim_set_hl(0, "LineNr", { fg = number_fg })
 	vim.api.nvim_set_hl(0, "LineNrAbove", { fg = number_fg })

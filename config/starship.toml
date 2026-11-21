@@ -49,7 +49,10 @@ $time\
 """
 
 # ------------------------------------------------------------------------------
-# LUALINE-ADAPTED PALETTE 
+# LUALINE-ADAPTED PALETTE
+# Mirrors the canonical set in kitty.conf / nvim/palette.lua / tmux.conf:
+# bg #02151e · surface #052630 · fg #a8b6bb · dim #6c828b
+# sky #38bdf8 (primary) · teal #2dd4bf (links) · selection #1b3a4a
 # ------------------------------------------------------------------------------
 [palettes.solarized_osaka]
 osaka_cyan = "#2dd4bf"

@@ -2,10 +2,22 @@
 -- Single source of truth for every hand-picked colour in this config.
 -- colorscheme.lua, lualine, incline, dashboard and line_number_hl all read
 -- from here, so a palette tweak is one edit instead of six.
+--
+-- Canonical Solarized Osaka Glass palette (mirror in kitty.conf, tmux,
+-- starship.toml):
+--   bg #02151e · surface #052630 · fg #a8b6bb · dim #6c828b
+--   sky #38bdf8 (primary) · teal #2dd4bf (links) · selection #1b3a4a
+-- Syntax hues still come from solarized-osaka and are intentionally untouched.
 local M = {
 	-- surfaces
 	bg_base = "#02151e", -- deep glass obsidian (statusline, pills, notify fade)
 	bg_alt = "#052630", -- subtle container tint
+
+	-- readability: Osaka's stock #839395 text / #576d74 comments are dim over
+	-- a long day; these keep the hue but lift the lightness a notch.
+	fg = "#a8b6bb", -- base text
+	comment = "#6c828b", -- comments and dim line numbers
+	selection = "#1b3a4a", -- visible, but not a loud block
 
 	-- accents
 	sky = "#38bdf8",
