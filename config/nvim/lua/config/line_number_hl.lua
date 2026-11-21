@@ -5,7 +5,7 @@ local P = require("config.palette")
 local M = {
 	-- true: only the current line number glows with the mode colour and the
 	-- rest stay dim (calmer). false: every line number takes the mode colour.
-	dim_numbers = true,
+	dim_numbers = false,
 }
 
 ---@type string?

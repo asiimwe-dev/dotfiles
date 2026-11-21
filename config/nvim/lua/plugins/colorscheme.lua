@@ -31,6 +31,14 @@ return {
 				hl.Comment = { fg = P.comment, italic = true }
 				hl.Visual = { bg = P.selection }
 
+				-- Transparent floats need a visible edge: the theme's border
+				-- foregrounds were tuned for a dark fill and vanish on bg_base.
+				hl.FloatBorder = { fg = P.sky, bg = "NONE" }
+				hl.SnacksPickerBorder = { fg = P.sky, bg = "NONE" }
+
+				-- Search hit: calm selection tint instead of burnt orange.
+				hl.IncSearch = { fg = P.text, bg = P.selection }
+
 				-- Diagnostics undercurl (keep as-is)
 				hl.DiagnosticUnderlineError = { undercurl = true, sp = P.red }
 				hl.DiagnosticUnderlineWarn = { undercurl = true, sp = P.yellow }
