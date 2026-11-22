@@ -31,11 +31,6 @@ return {
 				hl.Comment = { fg = P.comment, italic = true }
 				hl.Visual = { bg = P.selection }
 
-				-- Transparent floats need a visible edge: the theme's border
-				-- foregrounds were tuned for a dark fill and vanish on bg_base.
-				hl.FloatBorder = { fg = P.sky, bg = "NONE" }
-				hl.SnacksPickerBorder = { fg = P.sky, bg = "NONE" }
-
 				-- Search: orange again, but clearer than the old burnt orange.
 				-- IncSearch is a bright orange fill as you type, Search keeps a
 				-- dimmer orange tint for all matches, CurSearch picks the
