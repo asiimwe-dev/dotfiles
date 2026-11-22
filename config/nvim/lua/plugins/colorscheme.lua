@@ -36,8 +36,13 @@ return {
 				hl.FloatBorder = { fg = P.sky, bg = "NONE" }
 				hl.SnacksPickerBorder = { fg = P.sky, bg = "NONE" }
 
-				-- Search hit: calm selection tint instead of burnt orange.
-				hl.IncSearch = { fg = P.text, bg = P.selection }
+				-- Search: orange again, but clearer than the old burnt orange.
+				-- IncSearch is a bright orange fill as you type, Search keeps a
+				-- dimmer orange tint for all matches, CurSearch picks the
+				-- current one out in yellow.
+				hl.Search = { fg = P.orange, bg = P.tint(P.orange, 0.22), bold = true }
+				hl.IncSearch = { fg = P.bg_base, bg = P.orange, bold = true }
+				hl.CurSearch = { fg = P.bg_base, bg = P.yellow, bold = true }
 
 				-- Diagnostics undercurl (keep as-is)
 				hl.DiagnosticUnderlineError = { undercurl = true, sp = P.red }
