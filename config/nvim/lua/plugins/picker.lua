@@ -14,6 +14,50 @@ return {
 			opts.picker = vim.tbl_deep_extend("force", opts.picker or {}, {
 				-- filename first, truncated path after
 				formatters = { file = { filename_first = true } },
+				-- LazyVim's `s` / `<a-s>` flash action only moves the selection.
+				-- `<a-S>` / `<a-o>` does the same search but also opens the result.
+				actions = {
+					flash_open = function(picker)
+						require("flash").jump({
+							pattern = "^",
+							label = { after = { 0, 0 } },
+							search = {
+								mode = "search",
+								-- Only label rows in the results list, not the
+								-- input or preview windows.
+								exclude = {
+									function(win)
+										local buf = vim.api.nvim_win_get_buf(win)
+										return vim.bo[buf].filetype ~= "snacks_picker_list"
+									end,
+								},
+							},
+							action = function(match)
+								local idx = picker.list:row2idx(match.pos[1])
+								picker.list:_move(idx, true, true)
+								-- Use Snacks' resolved confirm action so the
+								-- selected item opens exactly like <cr> does.
+								vim.schedule(function()
+									picker:action("confirm")
+								end)
+							end,
+						})
+					end,
+				},
+				win = {
+					input = {
+						keys = {
+							["<a-S>"] = { "flash_open", mode = { "n", "i" } },
+							["<a-o>"] = { "flash_open", mode = { "n", "i" } },
+						},
+					},
+					list = {
+						keys = {
+							["<a-S>"] = { "flash_open", mode = "n" },
+							["<a-o>"] = { "flash_open", mode = "n" },
+						},
+					},
+				},
 			})
 
 			-- Enlarge the two layout presets Snacks auto-switches between
