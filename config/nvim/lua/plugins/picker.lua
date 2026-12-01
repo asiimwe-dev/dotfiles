@@ -21,6 +21,7 @@ return {
 						require("flash").jump({
 							pattern = "^",
 							label = { after = { 0, 0 } },
+							jump = { autojump = false },
 							search = {
 								mode = "search",
 								-- Only label rows in the results list, not the
@@ -34,11 +35,16 @@ return {
 							},
 							action = function(match)
 								local idx = picker.list:row2idx(match.pos[1])
+								if not idx then
+									return
+								end
 								picker.list:_move(idx, true, true)
 								-- Use Snacks' resolved confirm action so the
 								-- selected item opens exactly like <cr> does.
 								vim.schedule(function()
-									picker:action("confirm")
+									if not picker.closed then
+										picker:action("confirm")
+									end
 								end)
 							end,
 						})
@@ -47,14 +53,14 @@ return {
 				win = {
 					input = {
 						keys = {
-							["<a-S>"] = { "flash_open", mode = { "n", "i" } },
-							["<a-o>"] = { "flash_open", mode = { "n", "i" } },
+							["<a-S>"] = { "flash_open", mode = { "n", "i" }, desc = "Flash Open" },
+							["<a-o>"] = { "flash_open", mode = { "n", "i" }, desc = "Flash Open" },
 						},
 					},
 					list = {
 						keys = {
-							["<a-S>"] = { "flash_open", mode = "n" },
-							["<a-o>"] = { "flash_open", mode = "n" },
+							["<a-S>"] = { "flash_open", mode = "n", desc = "Flash Open" },
+							["<a-o>"] = { "flash_open", mode = "n", desc = "Flash Open" },
 						},
 					},
 				},

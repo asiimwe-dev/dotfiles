@@ -2,58 +2,27 @@
 -- LazyVim's core Flash spec already provides the keys and default opts:
 --   s  jump · S treesitter · r remote · R treesitter search
 --   <c-s> toggle flash during / and ? · <c-space> incremental selection
--- This file only turns on the behaviour that's currently disabled by default.
+-- Only overrides that differ from flash.nvim's defaults live here.
 
 return {
 	{
 		"folke/flash.nvim",
+		---@type Flash.Config
 		opts = {
-			-- Standalone `s`: search all focusable windows and wrap at the end.
-			-- Keep autojump off so labels are always shown, even for one match.
-			search = {
-				multi_window = true,
-				wrap = true,
-			},
-			jump = {
-				jumplist = true,
-				autojump = false,
-			},
-
 			modes = {
-				-- Native / and ? search: label every match while typing.
-				-- LazyVim already sets highlight.backdrop=false and
-				-- jump.history/register/nohlsearch for this mode.
-				search = {
-					enabled = true,
-				},
+				-- Native / and ? search labels are intentionally left off:
+				-- selecting a match requires appending an extra label char,
+				-- and labels are reassigned while the pattern changes.
+				-- LazyVim's <c-s> toggle still enables them on demand.
 
-				-- f/F/t/T: show labels on the matches so the fourth (or any
-				-- other) match can be picked directly. A count still jumps
-				-- immediately: `4fa` = fourth `a`, with labels suppressed.
+				-- f/F/t/T: show labels on matches so any occurrence can be
+				-- picked directly (a count like `4fa` still suppresses labels).
+				-- Keeps Flash's default `label` (`style = "overlay"`,
+				-- `exclude = "hjkliardc"`) so labels don't shift line text.
 				char = {
 					jump_labels = true,
-					-- Put labels beside the matched character instead of
-					-- overlaying/replacing it. Works for f, F, t and T.
-					-- Keep the movement/operator letters free for ;/, repeat
-					-- and for motions typed after a remote jump.
-					label = { exclude = "hjkliardc", style = "inline" },
 				},
 			},
-
-			-- Remote operations (ys, ds, cs, and `r`) edit at the labelled
-			-- location, then restore every window view and the original cursor.
-			-- `motion = nil` asks for a fresh motion/text-object only when the
-			-- target is in another window; same-window operations stay direct.
-			remote_op = {
-				restore = true,
-			},
-			-- `nil` cannot survive a deep-merge, so apply it after merging.
-			-- Keep explicit `remote` mode's `motion = true` intact for `r`.
-			config = function(opts)
-				if opts.mode ~= "remote" then
-					opts.remote_op.motion = nil
-				end
-			end,
 		},
 	},
 }
