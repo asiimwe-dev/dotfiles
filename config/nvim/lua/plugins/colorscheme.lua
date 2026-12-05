@@ -86,6 +86,31 @@ return {
 				hl.IlluminatedWordWrite = { bg = P.ref_write }
 
 				-- ─────────────────────────────────────────────────────────────
+				-- Floating windows: pickers, LSP hovers, diagnostic floats
+				-- ─────────────────────────────────────────────────────────────
+				-- The colorscheme's base02 border disappears over the blurred,
+				-- transparent background. Teal at 75% keeps the glass card
+				-- readable without competing with the sky primary accent.
+				hl.FloatBorder = { fg = P.float_border, bg = "NONE" }
+				hl.FloatTitle = { fg = P.teal, bg = "NONE", bold = true }
+				hl.NormalFloat = { fg = P.fg, bg = "NONE" }
+
+				-- Snacks pickers use their own chrome groups, so mirror the
+				-- float border/title there instead of relying on links.
+				hl.SnacksPickerBorder = { fg = P.float_border, bg = "NONE" }
+				hl.SnacksPickerTitle = { fg = P.teal, bg = "NONE", bold = true }
+				hl.SnacksPickerPreviewTitle = { fg = P.teal, bg = "NONE", bold = true }
+
+				-- blink.cmp draws the completion menu, its documentation popup
+				-- and signature help. LSP only supplies the items; the boxes
+				-- themselves are client-side and use BlinkCmp*Border groups,
+				-- not FloatBorder.
+				hl.BlinkCmpMenuBorder = { fg = P.float_border, bg = "NONE" }
+				hl.BlinkCmpDocBorder = { fg = P.float_border, bg = "NONE" }
+				hl.BlinkCmpSignatureHelpBorder = { fg = P.float_border, bg = "NONE" }
+				hl.BlinkCmpDoc = { fg = P.fg, bg = "NONE" }
+
+				-- ─────────────────────────────────────────────────────────────
 				-- Modern transparent notifications – Solarized Osaka palette
 				-- ─────────────────────────────────────────────────────────────
 

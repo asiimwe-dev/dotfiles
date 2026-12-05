@@ -13,7 +13,7 @@
 -- ─────────────────────────────────────────────────────────────
 -- User switches
 -- ─────────────────────────────────────────────────────────────
-local TRANSPARENT = false -- false: original solid bg_base (true: bg = NONE for true "glass")
+local TRANSPARENT = true -- glass: center sections use NONE, pills keep solid fills
 local SHOW_CLOCK = false -- original design; set false if tmux already shows a clock
 local BIG_FILE_BYTES = 1024 * 1024 -- show file size only above this
 

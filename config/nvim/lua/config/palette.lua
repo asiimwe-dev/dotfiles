@@ -69,4 +69,10 @@ M.ref_text = tint(M.sky, 0.14) -- #0a2d3d
 M.ref_read = tint(M.teal, 0.14) -- #083035
 M.ref_write = tint(M.red, 0.14) -- #251e29
 
+-- Floating-window edges (pickers, hovers, diagnostics). The colorscheme's
+-- stock base02 border is only ~1.4:1 over bg_base and vanishes against the
+-- blurred desktop; 75% teal keeps the transparent glass card but gives a
+-- crisp ~6:1 edge without turning it neon.
+M.float_border = tint(M.teal, 0.75) -- #22a497
+
 return M
