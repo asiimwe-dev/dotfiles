@@ -5,7 +5,7 @@ return {
 		opts = {
 			spec = {
 				{ "<leader>F", group = "flutter" },
-				{ "<leader>a", group = "ai" },
+				{ "<leader>a", group = "actions" },
 				{ "<leader>h", group = "history" },
 				{ "<leader>j", group = "java" },
 			},

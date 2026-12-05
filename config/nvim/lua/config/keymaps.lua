@@ -14,11 +14,8 @@ local function ai(method, arg)
 end
 
 map("n", "<leader>at", ai("toggle"), { desc = "AI Toggle Copilot" })
-map("n", "<leader>aic", ai("enable"), { desc = "AI → Copilot On" })
-map("n", "<leader>aio", ai("disable"), { desc = "AI → Copilot Off" })
-map("n", "<leader>ais", ai("show_status"), { desc = "AI Status" })
 
-map("i", "<M-l>", ai("accept", "full"), { desc = "AI Accept", silent = true })
+map("i", "<M-f>", ai("accept", "full"), { desc = "AI Accept", silent = true })
 map("i", "<M-w>", ai("accept", "word"), { desc = "AI Accept Word", silent = true })
 map("i", "<M-a>", ai("accept", "line"), { desc = "AI Accept Line", silent = true })
 map("i", "<C-]>", ai("dismiss"), { desc = "AI Dismiss", silent = true })
