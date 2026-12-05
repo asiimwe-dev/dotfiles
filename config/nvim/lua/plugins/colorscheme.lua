@@ -110,6 +110,25 @@ return {
 				hl.BlinkCmpSignatureHelpBorder = { fg = P.float_border, bg = "NONE" }
 				hl.BlinkCmpDoc = { fg = P.fg, bg = "NONE" }
 
+				-- Completion/command popups keep the glass look too: no fill,
+				-- just the teal edge and bright item text. Pmenu covers Noice's
+				-- popupmenu (and any non-blink fallback); BlinkCmp* covers
+				-- blink's menu and the cmdline completion menu.
+				--
+				-- The active item deliberately keeps the same faint
+				-- selection tint as Visual. Without it neither menu shows
+				-- which row is selected (blink only signals selection via
+				-- the CursorLine background). It reads as a row, not a box.
+				hl.Pmenu = { fg = P.fg, bg = "NONE" }
+				hl.PmenuSel = { fg = P.teal, bg = P.selection, bold = true }
+				hl.PmenuKind = { fg = P.slate, bg = "NONE" }
+				hl.PmenuExtra = { fg = P.comment, bg = "NONE" }
+				hl.BlinkCmpMenu = { fg = P.fg, bg = "NONE" }
+				hl.BlinkCmpMenuSelection = { fg = P.teal, bg = P.selection, bold = true }
+				hl.BlinkCmpLabel = { fg = P.fg, bg = "NONE" }
+				hl.BlinkCmpLabelMatch = { fg = P.teal, bg = "NONE", bold = true }
+				hl.BlinkCmpKind = { fg = P.slate, bg = "NONE" }
+
 				-- ─────────────────────────────────────────────────────────────
 				-- Modern transparent notifications – Solarized Osaka palette
 				-- ─────────────────────────────────────────────────────────────
