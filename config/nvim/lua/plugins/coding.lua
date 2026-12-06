@@ -41,7 +41,27 @@ return {
 				accept = {
 					auto_brackets = { enabled = true },
 				},
+				ghost_text = {
+					-- Blink's inline preview is only useful while Copilot is
+					-- off. With both on, copilot.lua's hide_during_completion
+					-- can't see blink's floating menu (it only checks
+					-- pumvisible()), so the two ghost texts draw over each
+					-- other at the cursor.
+					enabled = function()
+						local ok, ai = pcall(require, "config.ai")
+						return not (ok and ai.is_active())
+					end,
+					-- Menu open: the selected item is already previewed there.
+					show_with_menu = false,
+				},
+				-- Keep the menu snappy on huge result sets (default 200).
+				list = { max_items = 100 },
+				-- Give the selection a beat longer before the docs popup opens.
+				documentation = { auto_show_delay_ms = 500 },
 			},
+			-- The prebuilt frizbee library is present; fail loud instead of
+			-- silently falling back to the slower Lua matcher.
+			fuzzy = { implementation = "rust" },
 		},
 	},
 }

@@ -30,7 +30,6 @@ return {
 				help = false,
 				gitcommit = false,
 				gitrebase = false,
-				["."] = false,
 			},
 			should_attach = function(bufnr, _)
 				return require("config.ai").should_attach(bufnr)
