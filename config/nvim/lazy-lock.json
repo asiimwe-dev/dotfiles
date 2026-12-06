@@ -1,5 +1,6 @@
 {
   "LazyVim": { "branch": "main", "commit": "0fa4a847929fc6beae40a3063615a58115678c34" },
+  "LuaSnip": { "branch": "master", "commit": "0abc8f390b278c3b4aabc4c004ac8a088b65cf24" },
   "SchemaStore.nvim": { "branch": "main", "commit": "49f52cae39778aac063ed42de79e0bf19666efef" },
   "better-escape.nvim": { "branch": "master", "commit": "3f4bc0b326606264ff75967f59091b5ddada0554" },
   "blink.cmp": { "branch": "main", "commit": "78336bc89ee5365633bcf754d93df01678b5c08f" },
@@ -28,7 +29,6 @@
   "mini.comment": { "branch": "main", "commit": "849c243e0fc5265c95e751cf8ece23f20daa4dd5" },
   "mini.hipatterns": { "branch": "main", "commit": "012ae1f3070ad47973d09c730091be2ee4bef09c" },
   "mini.icons": { "branch": "main", "commit": "5d58117d176c133f4cb5585ec8cb3450881c89a0" },
-  "mini.snippets": { "branch": "main", "commit": "493cc4678488b6352b54fb722eda739014f65129" },
   "mini.surround": { "branch": "main", "commit": "77f376bdebb3440ad13bc40b48062b29bccb7577" },
   "noice.nvim": { "branch": "main", "commit": "7bfd942445fb63089b59f97ca487d605e715f155" },
   "nui.nvim": { "branch": "main", "commit": "10fc361835c856ba4233ef5ea135b919bf3dce97" },
