@@ -98,15 +98,23 @@ function M.indent_width(target)
 	return M.uses_google_style(target) and 2 or 4
 end
 
-local ROOT_MARKERS = {
+-- High-priority markers identify the *reactor* / multi-module root.
+-- Searching these first stops jdtls from attaching to a nested submodule
+-- that only has its own build.gradle / pom.xml.
+local ROOT_MARKERS_HIGH = {
+	"settings.gradle",
+	"settings.gradle.kts",
+	"gradlew",
+	"mvnw",
 	".git",
+}
+
+-- Single-module and plain/Eclipse markers. Used only when no high-priority
+-- marker was found while walking upward.
+local ROOT_MARKERS_LOW = {
 	"pom.xml",
 	"build.gradle",
 	"build.gradle.kts",
-	"settings.gradle",
-	"settings.gradle.kts",
-	"mvnw",
-	"gradlew",
 	".project",
 	".classpath",
 	".settings",
@@ -115,9 +123,13 @@ local ROOT_MARKERS = {
 
 ---Project root for jdtls.
 ---
----Build files win because they define the real compilation unit. Loose files
----(course projects without Maven/Gradle) fall back to their own directory, so
----they never attach jdtls to $PWD or to this Neovim config.
+---Two-pass search:
+---  1. Reactor markers (settings.gradle, wrappers, .git) so multi-module
+---     projects attach to the aggregator, not a nested build file.
+---  2. Single-module / Eclipse markers (pom.xml, build.gradle, .project, …).
+---Loose files (course projects without Maven/Gradle) fall back to a directory
+---that contains `src/`, then to the file's own directory, so they never attach
+---jdtls to $PWD or to this Neovim config.
 ---@param path string
 ---@return string
 function M.project_root(path)
@@ -125,7 +137,12 @@ function M.project_root(path)
 		path = vim.api.nvim_buf_get_name(0)
 	end
 
-	local root = vim.fs.root(path, ROOT_MARKERS)
+	local root = vim.fs.root(path, ROOT_MARKERS_HIGH)
+	if root then
+		return root
+	end
+
+	root = vim.fs.root(path, ROOT_MARKERS_LOW)
 	if root then
 		return root
 	end

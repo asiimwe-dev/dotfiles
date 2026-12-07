@@ -30,10 +30,10 @@ return {
 				java.configuration.runtimes = runtimes
 			end
 
-			-- Keep build-tool metadata out of the project tree (.project,
-			-- .classpath, .settings) and pull dependency sources/Javadoc.
+			-- Maven / Gradle import settings. Sources and Javadoc are pulled
+			-- automatically. Metadata-file location is controlled by the JVM
+			-- system property below — putting it in `settings` has no effect.
 			java.import = vim.tbl_deep_extend("force", java.import or {}, {
-				generatesMetadataFilesAtProjectRoot = false,
 				gradle = { enabled = true },
 				maven = { enabled = true },
 			})
@@ -57,11 +57,22 @@ return {
 			java.implementationsCodeLens = { enabled = true }
 			java.signatureHelp = { enabled = true }
 
-			-- Bigger heaps for multi-module builds; harmless for small ones.
+			-- JVM args for the language server process itself.
+			-- -Xmx2G: comfortable for multi-module builds; harmless for small ones.
+			-- generatesMetadataFilesAtProjectRoot=false is a *system property*,
+			-- not an LSP setting. It must be passed as -D… on the jdtls command
+			-- line. When false, Maven/Gradle projects keep .project/.classpath/
+			-- .settings inside the jdtls workspace storage. Plain projects that
+			-- already have those files on disk (written by jgen) still use them —
+			-- files present at the project root always win.
 			opts.cmd = opts.cmd or {}
-			if not vim.tbl_contains(opts.cmd, "--jvm-arg=-Xmx2G") then
-				table.insert(opts.cmd, "--jvm-arg=-Xmx2G")
+			local function ensure_jvm_arg(arg)
+				if not vim.tbl_contains(opts.cmd, arg) then
+					table.insert(opts.cmd, arg)
+				end
 			end
+			ensure_jvm_arg("--jvm-arg=-Xmx2G")
+			ensure_jvm_arg("--jvm-arg=-Djava.import.generatesMetadataFilesAtProjectRoot=false")
 
 			-- Two projects with the same basename must not share a jdtls
 			-- workspace (stale indexes and wrong build paths otherwise).
