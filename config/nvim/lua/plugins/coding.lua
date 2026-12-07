@@ -3,8 +3,8 @@ return {
 	-- Disable LazyVim's default mini.pairs (updated repository namespace)
 	{ "nvim-mini/mini.pairs", enabled = false },
 
-	-- Disable debugging suite completely (terminal debugging used instead)
-	{ "mfussenegger/nvim-dap", enabled = false },
+	-- DAP is enabled through lazyvim.plugins.extras.dap.core (Java debugging
+	-- and the jdtls test runner need it). Python debugging stays disabled.
 	{ "mfussenegger/nvim-dap-python", enabled = false },
 
 	-- Auto-close & auto-rename HTML/JSX/XML tags

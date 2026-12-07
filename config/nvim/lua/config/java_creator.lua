@@ -642,19 +642,20 @@ function M.new_java_type()
 		end
 
 		local package_header = package_name ~= "" and ("package " .. package_name .. ";\n\n") or ""
+		local indent = string.rep(" ", require("config.java").indent_width(dir))
 		local body
 		if kind == "interface" then
-			body = "public interface " .. class_name .. " {\n    \n}\n"
+			body = "public interface " .. class_name .. " {\n" .. indent .. "\n}\n"
 		elseif kind == "enum" then
-			body = "public enum " .. class_name .. " {\n    \n}\n"
+			body = "public enum " .. class_name .. " {\n" .. indent .. "\n}\n"
 		elseif kind == "record" then
-			body = "public record " .. class_name .. "() {\n    \n}\n"
+			body = "public record " .. class_name .. "() {\n" .. indent .. "\n}\n"
 		elseif kind == "abstract" then
-			body = "public abstract class " .. class_name .. " {\n    \n}\n"
+			body = "public abstract class " .. class_name .. " {\n" .. indent .. "\n}\n"
 		elseif kind == "annotation" then
-			body = "public @interface " .. class_name .. " {\n    \n}\n"
+			body = "public @interface " .. class_name .. " {\n" .. indent .. "\n}\n"
 		else
-			body = "public class " .. class_name .. " {\n    \n}\n"
+			body = "public class " .. class_name .. " {\n" .. indent .. "\n}\n"
 		end
 
 		if not safe_write(path, package_header .. body) then

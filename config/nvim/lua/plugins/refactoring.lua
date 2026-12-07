@@ -5,6 +5,9 @@ return {
 		dependencies = {
 			"nvim-lua/plenary.nvim",
 			"nvim-treesitter/nvim-treesitter",
+			-- Neovim 0.12 doesn't ship vim.async yet; refactoring.nvim needs
+			-- this shim until 0.13.
+			"lewis6991/async.nvim",
 		},
 		config = function()
 			require("refactoring").setup()

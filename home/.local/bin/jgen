@@ -1,0 +1,615 @@
+#!/usr/bin/env python3
+"""
+jgen - Standalone Java Project Scaffolding CLI
+Interactive project generator for Java, Maven, Gradle, and Spring Boot.
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+
+# ANSI colors
+CYAN = "\033[96m"
+GREEN = "\033[92m"
+YELLOW = "\033[93m"
+RED = "\033[91m"
+BOLD = "\033[1m"
+DIM = "\033[2m"
+RESET = "\033[0m"
+
+GITIGNORE_CONTENT = """target/
+build/
+.gradle/
+bin/
+out/
+*.class
+.settings/
+.classpath
+.project
+.idea/
+*.iml
+.DS_Store
+.nvim-java-bin/
+"""
+
+
+def write_common_files(proj_path, opts):
+    """Files every generated project should carry, regardless of build tool."""
+    editorconfig = """root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+
+[*.java]
+indent_style = space
+indent_size = 4
+
+[*.{kts,gradle}]
+indent_style = space
+indent_size = 4
+
+[*.{yml,yaml,json}]
+indent_style = space
+indent_size = 2
+"""
+    with open(os.path.join(proj_path, ".editorconfig"), "w") as f:
+        f.write(editorconfig)
+
+    kind = opts.get("type", "")
+    if "maven" in kind:
+        layout = "- `src/main/java` – application sources\n- `src/test/java` – tests\n- `src/main/resources` – resources"
+        build = "- Test: `./mvnw test`\n- Run: `./mvnw exec:java`"
+    elif "gradle" in kind:
+        layout = "- `src/main/java` – application sources\n- `src/test/java` – tests\n- `src/main/resources` – resources"
+        build = "- Test: `./gradlew test`\n- Run: `./gradlew run`"
+    else:
+        layout = "- `src` – application sources\n- `bin` – compiled classes\n- `lib` – dependency jars"
+        build = "- Compile & run: `./run.sh`"
+
+    readme = f"""# {opts["name"]}
+
+Generated with `jgen` for Java {opts["java_version"]}.
+
+## Layout
+
+{layout}
+
+## Build & run
+
+{build}
+
+The project uses 4-space indentation; `.editorconfig` keeps editors aligned.
+"""
+    with open(os.path.join(proj_path, "README.md"), "w") as f:
+        f.write(readme)
+
+
+PROJECT_TYPES = [
+    {
+        "id": "no_build_tools",
+        "name": "No Build Tools",
+        "desc": "Standalone Java project (src/bin/lib with run.sh)",
+        "default_class": "Main",
+    },
+    {
+        "id": "maven",
+        "name": "Maven (Quickstart)",
+        "desc": "Standard Apache Maven project with JUnit 5",
+        "default_class": "Main",
+    },
+    {
+        "id": "gradle",
+        "name": "Gradle (Kotlin DSL)",
+        "desc": "Standard Gradle build with application plugin & JUnit 5",
+        "default_class": "Main",
+    },
+    {
+        "id": "spring_boot_maven",
+        "name": "Spring Boot (Maven)",
+        "desc": "Spring Boot 3.4 Web App with Maven",
+        "default_class": "Application",
+    },
+    {
+        "id": "spring_boot_gradle",
+        "name": "Spring Boot (Gradle)",
+        "desc": "Spring Boot 3.4 Web App with Gradle",
+        "default_class": "Application",
+    },
+]
+
+
+def prompt_choice(prompt_text, choices, default_idx=0):
+    print(f"\n{BOLD}{prompt_text}{RESET}")
+    for i, choice in enumerate(choices, 1):
+        prefix = f"{GREEN}{i}){RESET}"
+        print(
+            f"  {prefix} {BOLD}{choice['name']}{RESET} {DIM}- {choice['desc']}{RESET}"
+        )
+    while True:
+        try:
+            val = input(
+                f"{CYAN}Enter number [1-{len(choices)}] (default: {default_idx + 1}): {RESET}"
+            ).strip()
+            if not val:
+                return choices[default_idx]
+            num = int(val)
+            if 1 <= num <= len(choices):
+                return choices[num - 1]
+        except (ValueError, KeyboardInterrupt):
+            pass
+        print(f"{RED}Invalid selection. Please choose 1 to {len(choices)}.{RESET}")
+
+
+def prompt_input(prompt_text, default=""):
+    try:
+        val = input(f"{BOLD}{prompt_text}{RESET} {DIM}[{default}]{RESET}: ").strip()
+        return val if val else default
+    except KeyboardInterrupt:
+        print(f"\n{YELLOW}Aborted.{RESET}")
+        sys.exit(1)
+
+
+def scaffold_no_build_tools(opts):
+    proj = opts["path"]
+    src = os.path.join(proj, "src")
+    bin_dir = os.path.join(proj, "bin")
+    lib = os.path.join(proj, "lib")
+    vscode = os.path.join(proj, ".vscode")
+
+    os.makedirs(src, exist_ok=True)
+    os.makedirs(bin_dir, exist_ok=True)
+    os.makedirs(lib, exist_ok=True)
+    os.makedirs(vscode, exist_ok=True)
+
+    pkg_path = opts["package"].replace(".", "/")
+    class_dir = os.path.join(src, pkg_path) if pkg_path else src
+    os.makedirs(class_dir, exist_ok=True)
+
+    pkg_header = f"package {opts['package']};\n\n" if opts["package"] else ""
+    java_file = os.path.join(class_dir, f"{opts['class_name']}.java")
+    with open(java_file, "w") as f:
+        f.write(f"""{pkg_header}public class {opts["class_name"]} {{
+    public static void main(String[] args) {{
+        System.out.println("Hello, World from {opts["name"]}!");
+    }}
+}}
+""")
+
+    # Eclipse / VS Code compatibility
+    with open(os.path.join(proj, ".project"), "w") as f:
+        f.write(f"""<?xml version="1.0" encoding="UTF-8"?>
+<projectDescription>
+    <name>{opts["name"]}</name>
+    <comment></comment>
+    <projects></projects>
+    <buildSpec>
+        <buildCommand><name>org.eclipse.jdt.core.javabuilder</name><arguments></arguments></buildCommand>
+    </buildSpec>
+    <natures><nature>org.eclipse.jdt.core.javanature</nature></natures>
+</projectDescription>
+""")
+
+    with open(os.path.join(proj, ".classpath"), "w") as f:
+        f.write("""<?xml version="1.0" encoding="UTF-8"?>
+<classpath>
+    <classpathentry kind="src" path="src"/>
+    <classpathentry kind="con" path="org.eclipse.jdt.launching.JRE_CONTAINER"/>
+    <classpathentry kind="output" path="bin"/>
+</classpath>
+""")
+
+    with open(os.path.join(vscode, "settings.json"), "w") as f:
+        f.write(
+            '{"java.project.sourcePaths": ["src"],"java.project.outputPath": "bin","java.project.referencedLibraries": ["lib/**/*.jar"]}'
+        )
+
+    full_main = (
+        f"{opts['package']}.{opts['class_name']}"
+        if opts["package"]
+        else opts["class_name"]
+    )
+
+    run_sh = os.path.join(proj, "run.sh")
+    with open(run_sh, "w") as f:
+        f.write(f"""#!/usr/bin/env bash
+set -eu
+PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
+cd "$PROJECT_DIR"
+mkdir -p bin
+
+JAVA_FILES=$(find src -name '*.java' 2>/dev/null || true)
+if [ -z "$JAVA_FILES" ]; then
+  echo "No .java files found under src/" >&2
+  exit 1
+fi
+
+CP="bin"
+if [ -d lib ]; then
+  for jar in lib/*.jar; do
+    [ -f "$jar" ] && CP="$CP:$jar"
+  done
+fi
+
+echo "Compiling project..."
+javac -d bin -sourcepath src -cp "$CP" $JAVA_FILES
+echo "Running {full_main}..."
+echo "--------------------------"
+java -cp "$CP" {full_main}
+echo "--------------------------"
+""")
+    os.chmod(run_sh, 0o755)
+
+
+def scaffold_maven(opts):
+    proj = opts["path"]
+    pkg_path = opts["package"].replace(".", "/")
+    main_src = os.path.join(proj, "src", "main", "java", pkg_path)
+    test_src = os.path.join(proj, "src", "test", "java", pkg_path)
+    res_src = os.path.join(proj, "src", "main", "resources")
+
+    os.makedirs(main_src, exist_ok=True)
+    os.makedirs(test_src, exist_ok=True)
+    os.makedirs(res_src, exist_ok=True)
+
+    pkg_header = f"package {opts['package']};\n\n" if opts["package"] else ""
+    full_main = (
+        f"{opts['package']}.{opts['class_name']}"
+        if opts["package"]
+        else opts["class_name"]
+    )
+
+    with open(os.path.join(main_src, f"{opts['class_name']}.java"), "w") as f:
+        f.write(f"""{pkg_header}public class {opts["class_name"]} {{
+    public static void main(String[] args) {{
+        System.out.println("Hello from Maven!");
+    }}
+}}
+""")
+
+    with open(os.path.join(test_src, f"{opts['class_name']}Test.java"), "w") as f:
+        f.write(f"""{pkg_header}import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+public class {opts["class_name"]}Test {{
+    @Test
+    public void shouldAnswerWithTrue() {{
+        assertTrue(true);
+    }}
+}}
+""")
+
+    with open(os.path.join(proj, "pom.xml"), "w") as f:
+        f.write(f"""<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>{opts["package"] or "com.example"}</groupId>
+    <artifactId>{opts["name"].lower()}</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <properties>
+        <maven.compiler.release>{opts["java_version"]}</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+        <exec.mainClass>{full_main}</exec.mainClass>
+    </properties>
+    <dependencies>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.11.0</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <configuration>
+                    <mainClass>{full_main}</mainClass>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.3</version>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+""")
+
+
+def scaffold_gradle(opts):
+    proj = opts["path"]
+    pkg_path = opts["package"].replace(".", "/")
+    main_src = os.path.join(proj, "src", "main", "java", pkg_path)
+    test_src = os.path.join(proj, "src", "test", "java", pkg_path)
+    res_src = os.path.join(proj, "src", "main", "resources")
+
+    os.makedirs(main_src, exist_ok=True)
+    os.makedirs(test_src, exist_ok=True)
+    os.makedirs(res_src, exist_ok=True)
+
+    pkg_header = f"package {opts['package']};\n\n" if opts["package"] else ""
+    full_main = (
+        f"{opts['package']}.{opts['class_name']}"
+        if opts["package"]
+        else opts["class_name"]
+    )
+
+    with open(os.path.join(main_src, f"{opts['class_name']}.java"), "w") as f:
+        f.write(f"""{pkg_header}public class {opts["class_name"]} {{
+    public static void main(String[] args) {{
+        System.out.println("Hello from Gradle!");
+    }}
+}}
+""")
+
+    with open(os.path.join(proj, "build.gradle.kts"), "w") as f:
+        f.write(f"""plugins {{
+    application
+}}
+
+repositories {{
+    mavenCentral()
+}}
+
+dependencies {{
+    testImplementation("org.junit.jupiter:junit-jupiter:5.11.0")
+}}
+
+java {{
+    toolchain {{
+        languageVersion.set(JavaLanguageVersion.of({opts["java_version"]}))
+    }}
+}}
+
+application {{
+    mainClass.set("{full_main}")
+}}
+
+tasks.named<Test>("test") {{
+    useJUnitPlatform()
+}}
+""")
+
+    with open(os.path.join(proj, "settings.gradle.kts"), "w") as f:
+        f.write(f"""plugins {{
+    id("org.gradle.toolchains.foojay-resolver-convention") version "0.9.0"
+}}
+
+rootProject.name = "{opts["name"].lower()}"
+""")
+
+
+def scaffold_spring_boot_maven(opts):
+    proj = opts["path"]
+    pkg_path = opts["package"].replace(".", "/")
+    main_src = os.path.join(proj, "src", "main", "java", pkg_path)
+    test_src = os.path.join(proj, "src", "test", "java", pkg_path)
+    res_src = os.path.join(proj, "src", "main", "resources")
+
+    os.makedirs(main_src, exist_ok=True)
+    os.makedirs(test_src, exist_ok=True)
+    os.makedirs(res_src, exist_ok=True)
+
+    with open(os.path.join(res_src, "application.properties"), "w") as f:
+        f.write("# Spring Application Properties\nserver.port=8080\n")
+
+    pkg_header = f"package {opts['package']};\n\n" if opts["package"] else ""
+    with open(os.path.join(main_src, f"{opts['class_name']}.java"), "w") as f:
+        f.write(f"""{pkg_header}import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class {opts["class_name"]} {{
+    public static void main(String[] args) {{
+        SpringApplication.run({opts["class_name"]}.class, args);
+        System.out.println("Spring Boot Application started successfully!");
+    }}
+}}
+""")
+
+    with open(os.path.join(proj, "pom.xml"), "w") as f:
+        f.write(f"""<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.4.0</version>
+        <relativePath/>
+    </parent>
+    <groupId>{opts["package"] or "com.example"}</groupId>
+    <artifactId>{opts["name"].lower()}</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <properties>
+        <java.version>{opts["java_version"]}</java.version>
+    </properties>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+""")
+
+
+def scaffold_spring_boot_gradle(opts):
+    proj = opts["path"]
+    pkg_path = opts["package"].replace(".", "/")
+    main_src = os.path.join(proj, "src", "main", "java", pkg_path)
+    test_src = os.path.join(proj, "src", "test", "java", pkg_path)
+    res_src = os.path.join(proj, "src", "main", "resources")
+
+    os.makedirs(main_src, exist_ok=True)
+    os.makedirs(test_src, exist_ok=True)
+    os.makedirs(res_src, exist_ok=True)
+
+    with open(os.path.join(res_src, "application.properties"), "w") as f:
+        f.write("# Spring Application Properties\nserver.port=8080\n")
+
+    pkg_header = f"package {opts['package']};\n\n" if opts["package"] else ""
+    with open(os.path.join(main_src, f"{opts['class_name']}.java"), "w") as f:
+        f.write(f"""{pkg_header}import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class {opts["class_name"]} {{
+    public static void main(String[] args) {{
+        SpringApplication.run({opts["class_name"]}.class, args);
+        System.out.println("Spring Boot Application started successfully!");
+    }}
+}}
+""")
+
+    with open(os.path.join(proj, "build.gradle.kts"), "w") as f:
+        f.write(f"""plugins {{
+    java
+    id("org.springframework.boot") version "3.4.0"
+    id("io.spring.dependency-management") version "1.1.4"
+}}
+
+group = "{opts["package"] or "com.example"}"
+version = "0.0.1-SNAPSHOT"
+
+java {{
+    toolchain {{
+        languageVersion.set(JavaLanguageVersion.of({opts["java_version"]}))
+    }}
+}}
+
+repositories {{
+    mavenCentral()
+}}
+
+dependencies {{
+    implementation("org.springframework.boot:spring-boot-starter-web")
+    testImplementation("org.springframework.boot:spring-boot-starter-test")
+}}
+
+tasks.named<Test>("test") {{
+    useJUnitPlatform()
+}}
+""")
+
+    with open(os.path.join(proj, "settings.gradle.kts"), "w") as f:
+        f.write(f"""plugins {{
+    id("org.gradle.toolchains.foojay-resolver-convention") version "0.9.0"
+}}
+
+rootProject.name = "{opts["name"].lower()}"
+""")
+
+
+def main():
+    print(f"\n{BOLD}{CYAN}=== Java Project Generator (jgen) ==={RESET}\n")
+
+    proj_type = prompt_choice("Select Java Project Type:", PROJECT_TYPES)
+
+    version_choices = [
+        {"name": "Java 21 (LTS)", "desc": "Modern LTS standard", "val": "21"},
+        {"name": "Java 25 (LTS)", "desc": "Latest LTS", "val": "25"},
+        {"name": "Java 17 (LTS)", "desc": "Enterprise LTS", "val": "17"},
+    ]
+    version_sel = prompt_choice("Select Java Version (JDK):", version_choices)
+    java_version = version_sel["val"]
+
+    proj_name = prompt_input("Project Name", "my-java-app")
+    proj_name = proj_name.strip().replace(" ", "-")
+
+    proj_path = os.path.abspath(proj_name)
+    if os.path.exists(proj_path):
+        print(f"{RED}Error: Directory already exists at {proj_path}{RESET}")
+        sys.exit(1)
+
+    package_name = prompt_input("Package / Group ID", "com.example")
+    class_name = prompt_input("Main Class Name", proj_type["default_class"])
+
+    os.makedirs(proj_path, exist_ok=True)
+    with open(os.path.join(proj_path, ".gitignore"), "w") as f:
+        f.write(GITIGNORE_CONTENT)
+
+    opts = {
+        "path": proj_path,
+        "name": proj_name,
+        "package": package_name,
+        "class_name": class_name,
+        "java_version": java_version,
+        "type": proj_type["id"],
+    }
+
+    t_id = proj_type["id"]
+    if t_id == "no_build_tools":
+        scaffold_no_build_tools(opts)
+    elif t_id == "maven":
+        scaffold_maven(opts)
+    elif t_id == "gradle":
+        scaffold_gradle(opts)
+    elif t_id == "spring_boot_maven":
+        scaffold_spring_boot_maven(opts)
+    elif t_id == "spring_boot_gradle":
+        scaffold_spring_boot_gradle(opts)
+
+    write_common_files(proj_path, opts)
+
+    # Generate the wrapper so the project builds without a global mvn/gradle.
+    if "maven" in t_id:
+        if shutil.which("mvn"):
+            print(f"{DIM}Generating Maven wrapper...{RESET}")
+            result = subprocess.run(
+                ["mvn", "-q", "-N", "wrapper:wrapper"],
+                cwd=proj_path,
+                capture_output=True,
+                text=True,
+            )
+            if result.returncode != 0:
+                print(f"{YELLOW}Maven wrapper generation failed:{RESET}")
+                print(f"{DIM}{(result.stderr or result.stdout).strip()[:500]}{RESET}")
+        else:
+            print(f"{YELLOW}Warning: `mvn` not found; no Maven wrapper generated.{RESET}")
+            print(f"{DIM}Install it with: mise use -g maven@latest{RESET}")
+    elif "gradle" in t_id:
+        if shutil.which("gradle"):
+            print(f"{DIM}Generating Gradle wrapper...{RESET}")
+            result = subprocess.run(
+                ["gradle", "wrapper"],
+                cwd=proj_path,
+                capture_output=True,
+                text=True,
+            )
+            if result.returncode != 0:
+                print(f"{YELLOW}Gradle wrapper generation failed:{RESET}")
+                print(f"{DIM}{(result.stderr or result.stdout).strip()[:500]}{RESET}")
+        else:
+            print(f"{YELLOW}Warning: `gradle` not found; no Gradle wrapper generated.{RESET}")
+            print(f"{DIM}Install it with: mise use -g gradle@latest{RESET}")
+
+    print(f"\n{GREEN}{BOLD}✓ Project successfully created at:{RESET} {proj_path}")
+    print(f"To start editing:\n  {CYAN}cd {proj_name} && nvim .{RESET}\n")
+
+
+if __name__ == "__main__":
+    main()

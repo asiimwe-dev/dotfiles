@@ -1,0 +1,105 @@
+-- ~/.config/nvim/lua/plugins/java.lua
+-- Java tooling on top of LazyVim's lang.java extra.
+--
+-- Extends (never replaces) the extra's nvim-jdtls opts: lazy.nvim calls this
+-- function with the already-merged table from the extra.
+return {
+	{
+		"mfussenegger/nvim-jdtls",
+		opts = function(_, opts)
+			local java_util = require("config.java")
+
+			-- LazyVim uses vim.fs.root() and leaves root_dir nil when a loose
+			-- Java file has no build file. jdtls then falls back to $PWD, which
+			-- pollutes unrelated workspaces. Use the file's directory instead.
+			opts.root_dir = function(path)
+				return java_util.project_root(path)
+			end
+
+			opts.settings = opts.settings or {}
+			opts.settings.java = opts.settings.java or {}
+			local java = opts.settings.java
+
+			-- Compile/runtime targets. jdtls runs on the mise JDK, but projects
+			-- can be pinned to 17/21/25 through their own build files.
+			local runtimes = java_util.runtimes()
+			java.configuration = vim.tbl_deep_extend("force", java.configuration or {}, {
+				updateBuildConfiguration = "automatic",
+			})
+			if #runtimes > 0 then
+				java.configuration.runtimes = runtimes
+			end
+
+			-- Keep build-tool metadata out of the project tree (.project,
+			-- .classpath, .settings) and pull dependency sources/Javadoc.
+			java.import = vim.tbl_deep_extend("force", java.import or {}, {
+				generatesMetadataFilesAtProjectRoot = false,
+				gradle = { enabled = true },
+				maven = { enabled = true },
+			})
+			java.eclipse = vim.tbl_deep_extend("force", java.eclipse or {}, { downloadSources = true })
+			java.maven = vim.tbl_deep_extend("force", java.maven or {}, { downloadSources = true })
+
+			java.completion = vim.tbl_deep_extend("force", java.completion or {}, {
+				importOrder = { "java", "javax", "org", "com" },
+				favoriteStaticMembers = {
+					"org.junit.jupiter.api.Assertions.*",
+					"org.junit.jupiter.api.Assumptions.*",
+					"org.mockito.Mockito.*",
+					"org.mockito.ArgumentMatchers.*",
+					"org.assertj.core.api.Assertions.*",
+				},
+			})
+			java.sources = vim.tbl_deep_extend("force", java.sources or {}, {
+				organizeImports = { staticStarThreshold = 3 },
+			})
+			java.referencesCodeLens = { enabled = true }
+			java.implementationsCodeLens = { enabled = true }
+			java.signatureHelp = { enabled = true }
+
+			-- Bigger heaps for multi-module builds; harmless for small ones.
+			opts.cmd = opts.cmd or {}
+			if not vim.tbl_contains(opts.cmd, "--jvm-arg=-Xmx2G") then
+				table.insert(opts.cmd, "--jvm-arg=-Xmx2G")
+			end
+
+			-- Two projects with the same basename must not share a jdtls
+			-- workspace (stale indexes and wrong build paths otherwise).
+			local base_project_name = opts.project_name
+			opts.project_name = function(root_dir)
+				local name = base_project_name and base_project_name(root_dir) or (root_dir and vim.fs.basename(root_dir))
+				if not name or not root_dir then
+					return name
+				end
+				return name .. "-" .. vim.fn.sha256(root_dir):sub(1, 8)
+			end
+
+			-- Buffer-local Java keymaps + organize imports on save. LazyVim's
+			-- extra calls opts.on_attach once the client is attached.
+			opts.on_attach = function(args)
+				local buf = args.buf
+				local map = function(lhs, rhs, desc)
+					vim.keymap.set("n", lhs, rhs, { buffer = buf, desc = desc, silent = true })
+				end
+				map("<leader>jc", "<cmd>JdtCompile<cr>", "Java: Compile")
+				map("<leader>ju", "<cmd>JdtUpdateConfig<cr>", "Java: Update Project Config")
+				map("<leader>jR", "<cmd>JdtRestart<cr>", "Java: Restart jdtls")
+				map("<leader>jv", "<cmd>JdtBytecode<cr>", "Java: View Bytecode")
+				map("<leader>jo", function()
+					require("jdtls").organize_imports()
+				end, "Java: Organize Imports")
+
+				vim.api.nvim_create_autocmd("BufWritePre", {
+					buffer = buf,
+					callback = function()
+						pcall(function()
+							require("jdtls").organize_imports()
+						end)
+					end,
+				})
+			end
+
+			return opts
+		end,
+	},
+}

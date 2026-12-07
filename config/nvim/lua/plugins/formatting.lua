@@ -76,7 +76,17 @@ return {
 				cpp = { "clang-format" },
 				rust = { "rustfmt" },
 				dart = { "dart_format" },
-				java = { "google-java-format" },
+				-- Autoformat only for projects that explicitly opt in to Google
+				-- style (config/autocmds.lua disables autoformat otherwise).
+				-- Manual :LazyFormat always works: non-Google projects use the
+				-- AOSP flavour, which keeps their 4-space indentation. jdtls
+				-- itself does not implement textDocument/formatting.
+				java = function(bufnr)
+					if require("config.java").uses_google_style(bufnr) then
+						return { "google-java-format" }
+					end
+					return { "google-java-format-aosp" }
+				end,
 				php = { "php_cs_fixer" },
 
 				-- Fallback for everything not listed (zsh included)
@@ -90,6 +100,14 @@ return {
 			-- conform's built-in biome-check does NOT set require_cwd: without this it
 			-- would run with Biome's default rules in projects that have no biome.json.
 			opts.formatters["biome-check"] = { require_cwd = true }
+			-- google-java-format with Android (AOSP) defaults: 4-space indent,
+			-- 100-column lines. Used only for manual formatting of non-Google
+			-- projects, so it never rewrites a course/IDE project on save.
+			opts.formatters["google-java-format-aosp"] = {
+				command = "google-java-format",
+				args = { "--aosp", "-" },
+				stdin = true,
+			}
 			opts.formatters.php_cs_fixer = {
 				-- Prefer the project-local binary, then fall back to Mason's
 				command = util.find_executable({

@@ -47,6 +47,7 @@ copy "$cfg/gtk-3.0/settings.ini"                   config/gtk-3.0/settings.ini
 copy "$cfg/gtk-4.0/colors.css"                     config/gtk-4.0/colors.css
 copy "$cfg/htop/htoprc"                            config/htop/htoprc
 copy "$cfg/mise/config.toml"                       config/mise/config.toml
+copy "$HOME/.local/bin/jgen"                       home/.local/bin/jgen
 copy "$cfg/mpv/input.conf"                         config/mpv/input.conf
 copy "$cfg/mpv/mpv.conf"                           config/mpv/mpv.conf
 copy "$cfg/opencode/cli.json"                      config/opencode/cli.json
