@@ -13,7 +13,7 @@
 -- ─────────────────────────────────────────────────────────────
 -- User switches
 -- ─────────────────────────────────────────────────────────────
-local TRANSPARENT = true -- glass: center sections use NONE, pills keep solid fills
+local TRANSPARENT = false -- solid bg_base bar matching tmux; pills keep bg_alt/sky fills
 local SHOW_CLOCK = false -- original design; set false if tmux already shows a clock
 local BIG_FILE_BYTES = 1024 * 1024 -- show file size only above this
 
@@ -45,8 +45,6 @@ local icons = {
 	clock = ic(0xf017),
 	cap_l = ic(0xe0b6),
 	cap_r = ic(0xe0b4),
-	comp_l = ic(0xe0b5),
-	comp_r = ic(0xe0b7),
 	sect_l = ic(0xe0b4),
 	sect_r = ic(0xe0b6),
 }
@@ -345,7 +343,7 @@ local function build_opts()
 	return {
 		options = {
 			theme = theme,
-			component_separators = { left = icons.comp_l, right = icons.comp_r },
+			component_separators = { left = "", right = "" },
 			section_separators = { left = icons.sect_l, right = icons.sect_r },
 			globalstatus = true,
 			disabled_filetypes = { statusline = { "alpha", "snacks_dashboard" } },
