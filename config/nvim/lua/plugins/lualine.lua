@@ -454,9 +454,17 @@ local function build_opts()
 					color = { fg = colors.slate, gui = "bold" },
 				},
 				{
-					formatter_info,
-					cond = wide(110),
-					color = { fg = colors.violet, gui = "bold" },
+					"searchcount",
+					icon = icons.search,
+					color = { fg = colors.yellow, gui = "bold" },
+				},
+				{
+					file_size,
+					icon = icons.file,
+					cond = function()
+						return file_size() ~= ""
+					end,
+					color = { fg = colors.red, gui = "bold" },
 				},
 				{
 					ai_display,
@@ -470,17 +478,9 @@ local function build_opts()
 					end,
 				},
 				{
-					"searchcount",
-					icon = icons.search,
-					color = { fg = colors.yellow, gui = "bold" },
-				},
-				{
-					file_size,
-					icon = icons.file,
-					cond = function()
-						return file_size() ~= ""
-					end,
-					color = { fg = colors.red, gui = "bold" },
+					formatter_info,
+					cond = wide(110),
+					color = { fg = colors.violet, gui = "bold" },
 				},
 				{
 					"lsp_status",
