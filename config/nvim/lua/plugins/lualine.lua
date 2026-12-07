@@ -3,8 +3,8 @@
 -- Standalone Lualine (bottom bar) · Glassy theme matching tmux
 -- Tmux status lives on TOP with windows centred; this is the independent bottom bar.
 --
--- Design rule: the bar stays quiet. Defaults (UTF-8, unix, your usual indent)
--- are hidden; anything that deviates from normal gets surfaced.
+-- Design rule: the bar stays quiet. Defaults (UTF-8, unix, spaces) are hidden;
+-- anything that deviates from normal gets surfaced.
 --
 -- NOTE: `opts` returns a fresh table on purpose, so LazyVim's default lualine
 -- sections are discarded. Parent `opts` functions still run (lazy.nvim resolves
@@ -36,8 +36,8 @@ local icons = {
 	warn = ic(0xf0026),
 	info = ic(0xf02fc),
 	hint = ic(0xf0335),
-	indent = ic(0xf0312),
 	search = ic(0xf0349),
+	indent = ic(0xf0312),
 	formatter = ic(0xf0d0),
 	lsp = ic(0xf013),
 	copilot = ic(0xf4b8),
@@ -197,18 +197,14 @@ local function file_meta()
 	return table.concat(parts, " ")
 end
 
--- Indent: silent when the buffer matches your global defaults.
-local function eff_sw(sw, ts)
-	return sw == 0 and ts or sw
-end
-
+-- Indent style: silent when the buffer matches your global tabs/spaces
+-- setting. Shiftwidth is deliberately ignored — 2-space web/json buffers are
+-- normal, not a deviation — so only genuine tab-indented files surface here.
 local function indent_info()
-	local sw = eff_sw(vim.bo.shiftwidth, vim.bo.tabstop)
-	local gsw = eff_sw(vim.go.shiftwidth, vim.go.tabstop)
-	if vim.bo.expandtab == vim.go.expandtab and sw == gsw then
+	if vim.bo.expandtab == vim.go.expandtab then
 		return ""
 	end
-	return string.format("%s %s:%d", icons.indent, vim.bo.expandtab and "Spaces" or "Tabs", sw)
+	return string.format("%s %s", icons.indent, vim.bo.expandtab and "Spaces" or "Tabs")
 end
 
 -- Cursor position: virtcol is the display column (matches the ruler on tabs
@@ -335,7 +331,7 @@ local function build_opts()
 		},
 		{
 			"progress",
-			color = { fg = colors.slate, bg = bg_alt, gui = "bold" },
+			color = { fg = colors.teal, bg = bg_alt, gui = "bold" },
 		},
 	}
 	local lualine_z
@@ -421,7 +417,7 @@ local function build_opts()
 						unnamed = "[No Name]",
 						newfile = " [New]",
 					},
-					color = { fg = colors.teal, gui = "bold" },
+					color = { fg = colors.mist, gui = "bold" },
 				},
 				{
 					"diagnostics",
@@ -462,7 +458,7 @@ local function build_opts()
 				{
 					formatter_info,
 					cond = wide(110),
-					color = { fg = colors.slate, gui = "bold" },
+					color = { fg = colors.violet, gui = "bold" },
 				},
 				{
 					ai_display,
@@ -502,7 +498,7 @@ local function build_opts()
 						if #lsp_cache() == 0 then
 							return { fg = colors.muted }
 						end
-						return { fg = colors.slate, gui = "bold" }
+						return { fg = colors.green, gui = "bold" }
 					end,
 				},
 			},
