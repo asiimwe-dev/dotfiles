@@ -43,9 +43,9 @@ A snapshot of the configuration files and tool settings for this machine:
   - `scripts/status-net.sh` — Wi-Fi SSID + VPN name (NM + tunnel fallback)
   - `scripts/status-sys.sh` — CPU/RAM straight from `/proc`
 - **zsh** — framework-free modular config (aliases, functions, fzf, starship,
-  vendored oh-my-zsh libs, fzf-git helpers); fish-like `private on|off`
-  pauses history per shell and shows a red PRIVATE badge; `ll` runs
-  automatically after `cd`.
+  vendored oh-my-zsh libs, fzf-git helpers, fzf-tab completion on `<Tab>` with
+  bat/eza previews); fish-like `private on|off` pauses history per shell and
+  shows a red PRIVATE badge; `ll` runs automatically after `cd`.
 - **Tool settings** — starship prompt, btop, htop, yazi, mpv, mise version pins,
   gh, opencode UI, GTK colours, fontconfig, tmux systemd user unit.
 
@@ -85,6 +85,8 @@ git clone https://github.com/zsh-users/zsh-autosuggestions \
     ~/.local/share/zsh/plugins/zsh-autosuggestions
 git clone https://github.com/zsh-users/zsh-syntax-highlighting \
     ~/.local/share/zsh/plugins/zsh-syntax-highlighting
+git clone https://github.com/Aloxaf/fzf-tab \
+    ~/.local/share/zsh/plugins/fzf-tab
 
 # Neovim: first launch installs from lazy-lock.json
 nvim --headless "+Lazy! sync" +qa

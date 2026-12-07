@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# fzf-tab preview helper: directories as an eza tree, files with bat.
+# Called by fzf-tab (through the shell) as: fzf-tab-preview <path>
+set -u
+
+path=${1:-}
+[[ -n $path && -e $path ]] || exit 0
+
+if [[ -d $path ]]; then
+    if command -v eza >/dev/null 2>&1; then
+        eza --tree --icons --level=2 --color=always -- "$path" 2>/dev/null | head -n 200
+    else
+        ls -la -- "$path" 2>/dev/null | head -n 200
+    fi
+elif [[ -f $path ]]; then
+    if command -v bat >/dev/null 2>&1; then
+        bat --style=numbers --color=always --theme="Solarized (dark)" \
+            --line-range :500 -- "$path" 2>/dev/null
+    else
+        sed -n '1,500p' -- "$path" 2>/dev/null
+    fi
+fi

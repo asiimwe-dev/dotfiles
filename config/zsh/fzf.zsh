@@ -61,3 +61,38 @@ if command -v fd >/dev/null 2>&1; then
     fd --type d --hidden --follow --exclude ".git" . "$1"
   }
 fi
+
+# ------------------------------------------------------------------------------
+# fzf-tab: fuzzy-search completion candidates on <Tab> instead of cycling.
+#
+# Sourced last so it owns ^I. fzf's own `**` completion widget is detached
+# first, so fzf-tab wraps the normal completer instead of nesting a second fzf.
+# ------------------------------------------------------------------------------
+_fzf_tab="$HOME/.local/share/zsh/plugins/fzf-tab/fzf-tab.plugin.zsh"
+if [[ -r "$_fzf_tab" ]]; then
+  # Give fzf-tab the ordinary Tab completer to wrap.
+  if (( $+functions[expand-or-complete-with-dots] )); then
+    bindkey -M emacs '^I' expand-or-complete-with-dots
+    bindkey -M viins '^I' expand-or-complete-with-dots
+    bindkey -M vicmd '^I' expand-or-complete-with-dots
+  fi
+
+  # Reuse the Solarized Osaka fzf look. The shared FZF_DEFAULT_OPTS has no
+  # --bind/--multi/--expect flags, so it is safe for fzf-tab to inherit them.
+  zstyle ':fzf-tab:*' use-fzf-default-opts yes
+  # fzf-tab draws the picker itself: stop compsys drawing its own menu and
+  # label completion groups in the header.
+  zstyle ':completion:*' menu no
+  zstyle ':completion:*:descriptions' format '[%d]'
+
+  # Show a useful number of candidates even when only a few match (fzf-tab
+  # otherwise sizes the window to the match count, capped at 2/3 of screen).
+  zstyle ':fzf-tab:*' fzf-min-height 20
+  # Alt-T-style preview: eza tree for directories, bat for files.
+  zstyle ':fzf-tab:complete:*' fzf-preview \
+    '~/.config/zsh/bin/fzf-tab-preview "${realpath:-$word}"'
+  zstyle ':fzf-tab:*' fzf-flags --preview-window=right:60%:wrap
+
+  source "$_fzf_tab"
+fi
+unset _fzf_tab
