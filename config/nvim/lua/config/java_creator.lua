@@ -91,14 +91,10 @@ local function jdtls_client_for(root)
 	end
 end
 
----Ask jdtls to reload the project model after .classpath was rewritten.
----@param root string
-local function refresh_jdtls_project(root)
-	local client = jdtls_client_for(root)
-	if not client or vim.bo.filetype ~= "java" then
-		return
-	end
-	local bufnr = vim.api.nvim_get_current_buf()
+---Ask jdtls to reload the project model and revalidate one open buffer.
+---@param client vim.lsp.Client
+---@param bufnr integer
+local function refresh_jdtls_buffer(client, bufnr)
 	local uri = vim.uri_from_bufnr(bufnr)
 
 	-- These are notifications, not LSP requests. Sending them with
@@ -131,6 +127,20 @@ local function refresh_jdtls_project(root)
 			end, bufnr)
 		end)
 	end, 500)
+end
+
+---Ask jdtls to reload the project model after .classpath was rewritten.
+---@param root string
+local function refresh_jdtls_project(root)
+	local bufnr = vim.api.nvim_get_current_buf()
+	if vim.bo[bufnr].filetype ~= "java" then
+		return
+	end
+	local client = jdtls_client_for(root)
+	if not client then
+		return
+	end
+	refresh_jdtls_buffer(client, bufnr)
 end
 
 ---Refresh .classpath for plain jgen projects before compiling/running.
@@ -201,13 +211,29 @@ local function sync_plain_classpath(root)
 end
 
 local function refresh_jdtls()
-	local ok, jdtls = pcall(require, "jdtls")
-	if ok and jdtls.update_project_config then
-		-- Delay ensures filesystem has synced before LSP parses
-		vim.defer_fn(function()
-			jdtls.update_project_config()
-		end, 500)
+	local bufnr = vim.api.nvim_get_current_buf()
+	if vim.bo[bufnr].filetype ~= "java" then
+		return
 	end
+
+	-- A brand-new file may be opened before jdtls has finished starting.
+	-- Send the notification only once the client is attached to this buffer.
+	local attempts = 0
+	local function send()
+		if not vim.api.nvim_buf_is_valid(bufnr) then
+			return
+		end
+		local client = vim.lsp.get_clients({ bufnr = bufnr, name = "jdtls" })[1]
+		if not client then
+			attempts = attempts + 1
+			if attempts <= 60 then
+				vim.defer_fn(send, 250)
+			end
+			return
+		end
+		refresh_jdtls_buffer(client, bufnr)
+	end
+	vim.defer_fn(send, 500)
 end
 
 local PLAIN_ROOT_MARKERS = {
