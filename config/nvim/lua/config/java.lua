@@ -31,24 +31,118 @@ local function to_dir(target)
 	if vim.fn.isdirectory(target) == 0 then
 		target = vim.fs.dirname(target)
 	end
-	return target
+	return vim.fs.normalize(target)
 end
 
-local function editorconfig_is_two_space(text)
+---Whether an EditorConfig section applies to Java files.
+---Uses frontiers so `[*.javascript]` does not count as Java.
+---@param section string
+---@return boolean
+local function section_targets_java(section)
+	return section:lower():find("%f[%w_]java%f[%W]") ~= nil
+end
+
+---Java indentation declared by one .editorconfig file.
+---Within a file, later sections override earlier ones (EditorConfig rules).
+---@param text string
+---@return boolean|nil true = 2-space Java, false = explicitly non-2-space, nil = no Java setting
+---@return boolean root true when this file declares `root = true`
+local function editorconfig_java_indent(text)
+	local in_section = false
 	local in_java = false
+	local size, style = nil, nil
+	local root = false
 	for line in text:gmatch("[^\r\n]+") do
 		local section = line:match("^%s*%[([^%]]+)%]%s*$")
 		if section then
-			in_java = section:lower():find("java", 1, true) ~= nil
-		elseif in_java then
-			local size = line:match("^%s*indent_size%s*=%s*(%d+)")
-			if size then
-				return size == "2"
+			in_section = true
+			in_java = section_targets_java(section)
+		elseif not in_section then
+			local r = line:match("^%s*root%s*=%s*(%a+)")
+			if r then
+				root = r:lower() == "true"
 			end
-			if line:match("^%s*indent_style%s*=%s*tab") then
-				return false
+		elseif in_java and not line:match("^%s*[#;]") then
+			local n = line:match("^%s*indent_size%s*=%s*(%d+)")
+			if n then
+				size = tonumber(n)
+			elseif line:match("^%s*indent_size%s*=%s*tab%s*$") then
+				style = "tab"
+			end
+			local s = line:match("^%s*indent_style%s*=%s*(%a+)")
+			if s then
+				style = s:lower()
 			end
 		end
+	end
+	if style == "tab" then
+		return false, root
+	end
+	if size then
+		return size == 2, root
+	end
+	return nil, root
+end
+
+---Whether `path` is `root` itself or below it.
+---@param path string
+---@param root string
+---@return boolean
+local function is_within(path, root)
+	if path == root then
+		return true
+	end
+	local prefix = root:sub(-1) == "/" and root or root .. "/"
+	return path:sub(1, #prefix) == prefix
+end
+
+local GOOGLE_MARKERS = {
+	".google-java-format",
+	".gjf",
+	"pom.xml",
+	"build.gradle",
+	"build.gradle.kts",
+	".pre-commit-config.yaml",
+}
+
+---Look for Google Java Format in the project's own build/format files.
+---
+---The search stops at the resolved project root. A parent repository's
+---Spotless/fmt configuration must not reformat an independent nested project.
+---@param dir string
+---@return boolean
+local function build_files_use_google(dir)
+	local root = M.project_root(dir)
+	local current = dir
+	while current do
+		for _, name in ipairs(GOOGLE_MARKERS) do
+			local file = current .. "/" .. name
+			if vim.fn.filereadable(file) == 1 then
+				if name == ".google-java-format" or name == ".gjf" then
+					return true
+				end
+				local text = read_file(file)
+				if
+					text
+					and (
+						text:find("google%-java%-format")
+						or text:find("googleJavaFormat", 1, true)
+						or text:find("fmt%-maven%-plugin")
+					)
+				then
+					return true
+				end
+			end
+		end
+
+		if current == root then
+			break
+		end
+		local parent = vim.fs.dirname(current)
+		if not parent or parent == current or parent == "" or not is_within(parent, root) then
+			break
+		end
+		current = parent
 	end
 	return false
 end
@@ -58,34 +152,28 @@ end
 ---@return boolean
 function M.uses_google_style(target)
 	local dir = to_dir(target)
-	local markers = vim.fs.find({
-		".google-java-format",
-		".gjf",
-		"pom.xml",
-		"build.gradle",
-		"build.gradle.kts",
-		".editorconfig",
-		".pre-commit-config.yaml",
-	}, { upward = true, path = dir, type = "file", limit = math.huge })
 
-	for _, file in ipairs(markers) do
-		local name = vim.fs.basename(file)
-		if name == ".google-java-format" or name == ".gjf" then
-			return true
+	-- Build files only count at or below the resolved project root.
+	if build_files_use_google(dir) then
+		return true
+	end
+
+	-- .editorconfig is hierarchical by design: walk from the file upward and
+	-- let the nearest file that actually configures Java indentation decide.
+	-- `root = true` ends inheritance, exactly like EditorConfig itself.
+	local editorconfigs = vim.fs.find({ ".editorconfig" }, {
+		upward = true,
+		path = dir,
+		type = "file",
+		limit = math.huge,
+	})
+	for _, file in ipairs(editorconfigs) do
+		local verdict, root = editorconfig_java_indent(read_file(file) or "")
+		if verdict ~= nil then
+			return verdict
 		end
-
-		local text = read_file(file)
-		if text then
-			if
-				text:find("google%-java%-format")
-				or text:find("googleJavaFormat", 1, true)
-				or text:find("fmt%-maven%-plugin")
-			then
-				return true
-			end
-			if name == ".editorconfig" and editorconfig_is_two_space(text) then
-				return true
-			end
+		if root then
+			return false
 		end
 	end
 	return false
@@ -98,20 +186,18 @@ function M.indent_width(target)
 	return M.uses_google_style(target) and 2 or 4
 end
 
--- High-priority markers identify the *reactor* / multi-module root.
--- Searching these first stops jdtls from attaching to a nested submodule
--- that only has its own build.gradle / pom.xml.
-local ROOT_MARKERS_HIGH = {
+-- True reactor markers. These identify a multi-module build root, so they
+-- must win over a nested module's own build file.
+local ROOT_MARKERS_REACTOR = {
 	"settings.gradle",
 	"settings.gradle.kts",
 	"gradlew",
 	"mvnw",
-	".git",
 }
 
--- Single-module and plain/Eclipse markers. Used only when no high-priority
--- marker was found while walking upward.
-local ROOT_MARKERS_LOW = {
+-- Single-module, Ant and Eclipse/Android project markers.
+local ROOT_MARKERS_PROJECT = {
+	"build.xml",
 	"pom.xml",
 	"build.gradle",
 	"build.gradle.kts",
@@ -121,35 +207,70 @@ local ROOT_MARKERS_LOW = {
 	"AndroidManifest.xml",
 }
 
+---Directory containing the nearest marker, regardless of marker type.
+---
+---`vim.fs.root` checks marker names in list order before distance, so an outer
+---`pom.xml` would beat a nearer `.classpath`. For single-project markers we
+---want proximity: a plain Eclipse project nested in a Maven repository is its
+---own project. Reactor markers below remain name-prioritized on purpose.
+---@param path string
+---@param markers string[]
+---@return string|nil
+local function nearest_marker_root(path, markers)
+	local dir = vim.fn.isdirectory(path) == 1 and path or vim.fs.dirname(path)
+	while dir and dir ~= "" do
+		for _, name in ipairs(markers) do
+			if vim.uv.fs_stat(dir .. "/" .. name) ~= nil then
+				return dir
+			end
+		end
+		local parent = vim.fs.dirname(dir)
+		if parent == dir then
+			break
+		end
+		dir = parent
+	end
+	return nil
+end
+
 ---Project root for jdtls.
 ---
----Two-pass search:
----  1. Reactor markers (settings.gradle, wrappers, .git) so multi-module
----     projects attach to the aggregator, not a nested build file.
----  2. Single-module / Eclipse markers (pom.xml, build.gradle, .project, …).
----Loose files (course projects without Maven/Gradle) fall back to a directory
----that contains `src/`, then to the file's own directory, so they never attach
----jdtls to $PWD or to this Neovim config.
----@param path string
+---Search order:
+---  1. Reactor markers (settings.gradle*, wrappers) so multi-module builds
+---     attach to the aggregator instead of a nested module.
+---  2. Nearest single-module / Ant / Eclipse / Android marker, so a plain
+---     project wins over an unrelated build file further up the tree.
+---  3. Nearest ancestor containing `src/` (course projects without metadata).
+---  4. Nearest `.git`, deliberately last: a plain project nested in an
+---     unrelated repository must not attach to the enclosing repo.
+---  5. The file's own directory.
+---@param path string|integer|nil file, directory, or buffer
 ---@return string
 function M.project_root(path)
+	if type(path) == "number" then
+		path = vim.api.nvim_buf_get_name(path)
+	end
 	if not path or path == "" then
 		path = vim.api.nvim_buf_get_name(0)
 	end
+	if not path or path == "" then
+		path = vim.fn.getcwd()
+	end
+	path = vim.fs.normalize(path)
 
-	local root = vim.fs.root(path, ROOT_MARKERS_HIGH)
+	local root = vim.fs.root(path, ROOT_MARKERS_REACTOR)
 	if root then
 		return root
 	end
 
-	root = vim.fs.root(path, ROOT_MARKERS_LOW)
+	root = nearest_marker_root(path, ROOT_MARKERS_PROJECT)
 	if root then
 		return root
 	end
 
 	-- No build metadata: a directory holding `src/` is the source tree root
 	-- (e.g. UGSafari/src/com/… or serialization/src/simple_client_server_…).
-	local dir = vim.fs.dirname(path)
+	local dir = vim.fn.isdirectory(path) == 1 and path or vim.fs.dirname(path)
 	while dir and dir ~= "" do
 		if vim.fn.isdirectory(dir .. "/src") == 1 then
 			return dir
@@ -161,7 +282,12 @@ function M.project_root(path)
 		dir = parent
 	end
 
-	return vim.fs.dirname(path)
+	root = vim.fs.root(path, { ".git" })
+	if root then
+		return root
+	end
+
+	return vim.fn.isdirectory(path) == 1 and path or vim.fs.dirname(path)
 end
 
 local function java_home_of(bin)

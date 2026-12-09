@@ -78,11 +78,47 @@ return {
 			-- workspace (stale indexes and wrong build paths otherwise).
 			local base_project_name = opts.project_name
 			opts.project_name = function(root_dir)
-				local name = base_project_name and base_project_name(root_dir) or (root_dir and vim.fs.basename(root_dir))
+				local name = base_project_name and base_project_name(root_dir)
+					or (root_dir and vim.fs.basename(root_dir))
 				if not name or not root_dir then
 					return name
 				end
 				return name .. "-" .. vim.fn.sha256(root_dir):sub(1, 8)
+			end
+
+			-- Organize imports synchronously so the edits land before BufWritePre
+			-- finishes. nvim-jdtls' built-in helper is async: the unorganized
+			-- buffer would be written and then left modified after saving. Only
+			-- the buffer in the active window is handled, so `:wall` can never
+			-- edit a different buffer by accident.
+			---@param buf integer
+			local function organize_imports_sync(buf)
+				local client = vim.lsp.get_clients({ bufnr = buf, name = "jdtls" })[1]
+				if not client or vim.api.nvim_win_get_buf(0) ~= buf then
+					return
+				end
+
+				local params = vim.lsp.util.make_range_params(0, client.offset_encoding)
+				params.context = { diagnostics = {} }
+				local response, err = client:request_sync("java/organizeImports", params, 2000, buf)
+				if not response then
+					vim.notify("jdtls organize imports failed: " .. (err or "no response"), vim.log.levels.WARN)
+					return
+				end
+				if response.err then
+					vim.notify("jdtls organize imports failed: " .. vim.inspect(response.err), vim.log.levels.WARN)
+					return
+				end
+				if response.result and response.result ~= vim.NIL then
+					local ok, apply_err =
+						pcall(vim.lsp.util.apply_workspace_edit, response.result, client.offset_encoding)
+					if not ok then
+						vim.notify(
+							"jdtls organize imports could not be applied: " .. tostring(apply_err),
+							vim.log.levels.WARN
+						)
+					end
+				end
 			end
 
 			-- Buffer-local Java keymaps + organize imports on save. LazyVim's
@@ -97,15 +133,22 @@ return {
 				map("<leader>jR", "<cmd>JdtRestart<cr>", "Java: Restart jdtls")
 				map("<leader>jv", "<cmd>JdtBytecode<cr>", "Java: View Bytecode")
 				map("<leader>jo", function()
-					require("jdtls").organize_imports()
+					organize_imports_sync(buf)
 				end, "Java: Organize Imports")
 
+				-- Automatic rewrites are opt-in: only Google-style projects
+				-- organize imports on save. <leader>jo stays manual everywhere.
+				-- Recreate the augroup (clear = true) because LspAttach fires
+				-- again after :JdtRestart and would otherwise add duplicates.
+				local augroup = vim.api.nvim_create_augroup("jdtls_organize_imports_" .. buf, { clear = true })
 				vim.api.nvim_create_autocmd("BufWritePre", {
+					group = augroup,
 					buffer = buf,
+					desc = "jdtls: organize imports before save (Google style only)",
 					callback = function()
-						pcall(function()
-							require("jdtls").organize_imports()
-						end)
+						if require("config.java").uses_google_style(buf) then
+							organize_imports_sync(buf)
+						end
 					end,
 				})
 			end

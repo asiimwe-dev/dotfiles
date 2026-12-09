@@ -558,8 +558,48 @@ RUN_SH = """#!/usr/bin/env bash
 set -euo pipefail
 # Empty lib/ must not leave a literal "lib/*.jar" on the classpath.
 shopt -s nullglob
+# Bash 5.2 treats & in ${var//pat/repl} as the matched text; keep it literal.
+shopt -u patsub_replacement 2>/dev/null || true
 
 cd "$(dirname "$0")"
+
+# jgen-classpath-sync: mirror lib/*.jar into .classpath so jdtls sees new jars.
+# Set JGEN_CLASSPATH_ONLY=1 to refresh .classpath and exit without compiling.
+update_classpath() {
+  local tmp
+  tmp="$(mktemp .classpath.XXXXXX)"
+  trap 'rm -f "$tmp"' RETURN
+
+  {
+    printf '<?xml version="1.0" encoding="UTF-8"?>\\n'
+    printf '<classpath>\\n'
+    printf '    <classpathentry kind="src" path="src"/>\\n'
+    printf '    <classpathentry kind="con" path="org.eclipse.jdt.launching.JRE_CONTAINER"/>\\n'
+    for jar in lib/*.jar; do
+      if [ -f "$jar" ]; then
+        escaped="${jar//&/&amp;}"
+        escaped="${escaped//\\"/&quot;}"
+        escaped="${escaped//</&lt;}"
+        escaped="${escaped//>/&gt;}"
+        printf '    <classpathentry kind="lib" path="%s"/>\\n' "$escaped"
+      fi
+    done
+    printf '    <classpathentry kind="output" path="bin"/>\\n'
+    printf '</classpath>\\n'
+  } > "$tmp"
+
+  if [ -f .classpath ] && cmp -s "$tmp" .classpath; then
+    return 0
+  fi
+  mv "$tmp" .classpath
+  echo "Updated .classpath" >&2
+}
+
+update_classpath
+
+if [ "${JGEN_CLASSPATH_ONLY:-}" = 1 ]; then
+  exit 0
+fi
 
 SRC_LIST="$(mktemp)"
 trap 'rm -f "$SRC_LIST"' EXIT
@@ -626,35 +666,6 @@ del /f /q "%SRC_LIST%" >nul 2>&1
 exit /b %RC%
 """
 
-UPDATE_CLASSPATH_SH = """#!/usr/bin/env bash
-# Regenerate .classpath so jdtls sees every jar in lib/.
-# Run this after adding or removing jars, then restart the language server.
-set -euo pipefail
-shopt -s nullglob
-
-cd "$(dirname "$0")"
-
-{
-  printf '<?xml version="1.0" encoding="UTF-8"?>\\n'
-  printf '<classpath>\\n'
-  printf '    <classpathentry kind="src" path="src"/>\\n'
-  printf '    <classpathentry kind="con" path="org.eclipse.jdt.launching.JRE_CONTAINER"/>\\n'
-  for jar in lib/*.jar; do
-    if [ -f "$jar" ]; then
-      escaped="${jar//&/&amp;}"
-      escaped="${escaped//\\"/&quot;}"
-      escaped="${escaped//</&lt;}"
-      escaped="${escaped//>/&gt;}"
-      printf '    <classpathentry kind="lib" path="%s"/>\\n' "$escaped"
-    fi
-  done
-  printf '    <classpathentry kind="output" path="bin"/>\\n'
-  printf '</classpath>\\n'
-} > .classpath.tmp
-mv .classpath.tmp .classpath
-echo "Updated .classpath"
-"""
-
 ECLIPSE_PROJECT = """<?xml version="1.0" encoding="UTF-8"?>
 <projectDescription>
     <name>@@name@@</name>
@@ -716,7 +727,6 @@ def scaffold_no_build_tools(o: Opts) -> None:
     )
     write(o.root / "run.sh", render(RUN_SH, **t), executable=True)
     write(o.root / "run.bat", render(RUN_BAT, **t))
-    write(o.root / "update-classpath.sh", UPDATE_CLASSPATH_SH, executable=True)
 
     if o.vscode:
         settings = {
@@ -890,15 +900,17 @@ def write_common_files(o: Opts) -> None:
         build = (
             "- Compile & run (Unix): `./run.sh [args]`\n"
             "- Compile & run (Windows): `run.bat [args]`\n"
-            "- After adding jars to `lib/`: `./update-classpath.sh`, then restart the language server"
+            "- Adding or removing jars in `lib/`: `run.sh` refreshes `.classpath` automatically"
         )
         nvim = (
             "jdtls only recognises this project through `.classpath`/`.project`, and finds the "
             "root via `.git`, so keep this a git repository. The Eclipse metadata is intentional: "
-            "it gives jdtls a full project model without Maven/Gradle. If completion ignores a new "
-            "jar, run `./update-classpath.sh`, restart the language server and, if needed, wipe the "
-            "jdtls workspace data. `jgen` creates single-module projects only; multi-module trees "
-            "should be created by hand or with the build tool's own init."
+            "it gives jdtls a full project model without Maven/Gradle. `run.sh` and `<leader>jr` "
+            "keep `.classpath` in sync automatically, and jdtls reloads the project model when it "
+            "changes; restart jdtls if completion ever looks stale. Windows `run.bat` does not "
+            "refresh `.classpath` yet; use `./run.sh` from Git Bash/WSL after changing jars. "
+            "`jgen` creates single-module projects only; multi-module trees should be created by "
+            "hand or with the build tool's own init."
         )
     else:
         layout = (

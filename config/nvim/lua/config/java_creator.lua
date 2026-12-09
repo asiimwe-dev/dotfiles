@@ -61,6 +61,122 @@ local function safe_write(path, content)
 	return true
 end
 
+local function read_text(path)
+	local f = io.open(path, "r")
+	if not f then
+		return nil
+	end
+	local text = f:read("*a")
+	f:close()
+	return text
+end
+
+---@param root string
+---@return vim.lsp.Client|nil
+local function jdtls_client_for(root)
+	local current = vim.lsp.get_clients({ bufnr = 0, name = "jdtls" })[1]
+	if current then
+		return current
+	end
+
+	local normalized_root = vim.fs.normalize(root)
+	for _, client in ipairs(vim.lsp.get_clients({ name = "jdtls" })) do
+		local config_root = client.config and client.config.root_dir
+		if config_root and vim.fs.normalize(config_root) == normalized_root then
+			return client
+		end
+		for _, folder in ipairs(client.workspace_folders or {}) do
+			if vim.fs.normalize(vim.uri_to_fname(folder.uri)) == normalized_root then
+				return client
+			end
+		end
+	end
+end
+
+---Ask jdtls to reload the project model after .classpath was rewritten.
+---@param root string
+local function refresh_jdtls_project(root)
+	local client = jdtls_client_for(root)
+	if not client or vim.bo.filetype ~= "java" then
+		return
+	end
+	local uri = vim.uri_from_bufnr(0)
+	pcall(function()
+		client:request("java/projectConfigurationUpdate", { uri = uri }, function(err)
+			if err then
+				vim.lsp.log.warn("jdtls project refresh: " .. tostring(err.message))
+			end
+		end, 0)
+	end)
+end
+
+---Refresh .classpath for plain jgen projects before compiling/running.
+---New projects refresh through run.sh; older ones still have update-classpath.sh.
+---Build-tool projects own their project model and are left untouched.
+---@param root string
+local function sync_plain_classpath(root)
+	if
+		vim.fn.filereadable(root .. "/pom.xml") == 1
+		or vim.fn.filereadable(root .. "/build.gradle") == 1
+		or vim.fn.filereadable(root .. "/build.gradle.kts") == 1
+		or vim.fn.filereadable(root .. "/build.xml") == 1
+		or vim.fn.filereadable(root .. "/nbproject/project.xml") == 1
+	then
+		return
+	end
+
+	if vim.fn.executable("bash") ~= 1 then
+		return
+	end
+
+	local run_script = root .. "/run.sh"
+	local legacy_script = root .. "/update-classpath.sh"
+	local cmd
+	local env
+
+	if vim.fn.filereadable(legacy_script) == 1 then
+		cmd = { "bash", legacy_script }
+	else
+		local run_text = read_text(run_script)
+		if not run_text or not run_text:find("JGEN_CLASSPATH_ONLY", 1, true) then
+			return
+		end
+		cmd = { "bash", run_script }
+		env = { JGEN_CLASSPATH_ONLY = "1" }
+	end
+
+	local classpath_file = root .. "/.classpath"
+	local before = read_text(classpath_file)
+
+	local ok, proc = pcall(vim.system, cmd, { cwd = root, text = true, env = env })
+	if not ok then
+		vim.notify("Could not update .classpath: " .. tostring(proc), vim.log.levels.WARN)
+		return
+	end
+
+	local result = proc:wait(5000)
+	if not result then
+		pcall(function()
+			proc:kill("sigkill")
+		end)
+		vim.notify("Timed out updating .classpath", vim.log.levels.WARN)
+		return
+	end
+
+	if result.code ~= 0 then
+		local detail = (result.stderr or ""):gsub("%s+$", "")
+		if detail == "" then
+			detail = "unknown error"
+		end
+		vim.notify("Could not update .classpath: " .. detail, vim.log.levels.WARN)
+		return
+	end
+
+	if read_text(classpath_file) ~= before then
+		refresh_jdtls_project(root)
+	end
+end
+
 local function refresh_jdtls()
 	local ok, jdtls = pcall(require, "jdtls")
 	if ok and jdtls.update_project_config then
@@ -676,13 +792,15 @@ end
 -- Top-level “New …” menu
 ----------------------------------------------------------------------
 
-
 function M.new()
 	M.new_java_type()
 end
 
 function M.scaffold_project()
-	vim.notify("Project scaffolding is now managed by the standalone `jgen` CLI. Run `jgen` in your terminal!", vim.log.levels.INFO)
+	vim.notify(
+		"Project scaffolding is now managed by the standalone `jgen` CLI. Run `jgen` in your terminal!",
+		vim.log.levels.INFO
+	)
 end
 ----------------------------------------------------------------------
 -- Run project
@@ -709,6 +827,11 @@ function M.run_project()
 		return
 	end
 
+	-- Plain jgen projects keep their jars in lib/ and expose Eclipse metadata.
+	-- Refresh .classpath before launch (new projects via run.sh, older ones via
+	-- update-classpath.sh) and let jdtls reload the project model.
+	sync_plain_classpath(root)
+
 	local run_cmd = nil
 
 	if vim.fn.filereadable(root .. "/pom.xml") == 1 then
@@ -729,7 +852,10 @@ function M.run_project()
 		elseif has_exec_plugin then
 			run_cmd = string.format("cd %s && %s compile exec:java", vim.fn.shellescape(root), mvn_bin)
 		else
-			vim.notify("No exec-maven-plugin found — resolving dependencies in the background…", vim.log.levels.INFO)
+			vim.notify(
+				"No exec-maven-plugin found — resolving dependencies in the background…",
+				vim.log.levels.INFO
+			)
 			local src_root = vim.fn.isdirectory(root .. "/src/main/java") == 1 and (root .. "/src/main/java")
 				or (root .. "/src")
 			resolve_maven_classpath(root, mvn_bin, function(mvn_cp)
@@ -767,7 +893,10 @@ function M.run_project()
 		elseif has_application_plugin then
 			run_cmd = string.format("cd %s && %s run", vim.fn.shellescape(root), gradlew)
 		else
-			vim.notify("No `application` plugin found — resolving dependencies in the background…", vim.log.levels.INFO)
+			vim.notify(
+				"No `application` plugin found — resolving dependencies in the background…",
+				vim.log.levels.INFO
+			)
 			local src_root = vim.fn.isdirectory(root .. "/src/main/java") == 1 and (root .. "/src/main/java")
 				or (root .. "/src")
 			resolve_gradle_classpath(root, gradlew, function(gradle_cp)
