@@ -627,45 +627,6 @@ echo "Running @@main@@..." >&2
 exec java -cp "$CP" @@main@@ "$@"
 """
 
-RUN_BAT = """@echo off
-REM Compile everything under src\\ against lib\\*.jar and run the main class.
-REM Extra arguments are passed to the program.
-setlocal EnableExtensions EnableDelayedExpansion
-
-cd /d "%~dp0"
-
-set "SRC_LIST=%TEMP%\\jgen-src-%RANDOM%.txt"
-if exist "%SRC_LIST%" del /f /q "%SRC_LIST%" >nul 2>&1
-
-for /f "delims=" %%F in ('dir /s /b /a-d src\\*.java 2^>nul') do (
-  echo "%%F">> "%SRC_LIST%"
-)
-
-if not exist "%SRC_LIST%" (
-  echo No .java files found under src\\ 1>&2
-  exit /b 1
-)
-
-set "CP=bin"
-if exist "lib\\*.jar" (
-  for %%J in (lib\\*.jar) do set "CP=!CP!;%%J"
-)
-
-if exist bin rmdir /s /q bin
-mkdir bin
-echo Compiling (--release @@java@@)... 1>&2
-javac --release @@java@@ -encoding UTF-8 -d bin -cp "!CP!" @"%SRC_LIST%"
-if errorlevel 1 (
-  del /f /q "%SRC_LIST%" >nul 2>&1
-  exit /b 1
-)
-echo Running @@main@@... 1>&2
-java -cp "!CP!" @@main@@ %*
-set "RC=%ERRORLEVEL%"
-del /f /q "%SRC_LIST%" >nul 2>&1
-exit /b %RC%
-"""
-
 ECLIPSE_PROJECT = """<?xml version="1.0" encoding="UTF-8"?>
 <projectDescription>
     <name>@@name@@</name>
@@ -726,7 +687,6 @@ def scaffold_no_build_tools(o: Opts) -> None:
         o.root / ".settings" / "org.eclipse.jdt.core.prefs", render(JDT_CORE_PREFS, **t)
     )
     write(o.root / "run.sh", render(RUN_SH, **t), executable=True)
-    write(o.root / "run.bat", render(RUN_BAT, **t))
 
     if o.vscode:
         settings = {
@@ -898,8 +858,7 @@ def write_common_files(o: Opts) -> None:
             "- `.classpath`, `.project`, `.settings` - Eclipse metadata read by jdtls (tracked)"
         )
         build = (
-            "- Compile & run (Unix): `./run.sh [args]`\n"
-            "- Compile & run (Windows): `run.bat [args]`\n"
+            "- Compile & run: `./run.sh [args]`\n"
             "- Adding or removing jars in `lib/`: `run.sh` refreshes `.classpath` automatically"
         )
         nvim = (
@@ -907,10 +866,9 @@ def write_common_files(o: Opts) -> None:
             "root via `.git`, so keep this a git repository. The Eclipse metadata is intentional: "
             "it gives jdtls a full project model without Maven/Gradle. `run.sh` and `<leader>jr` "
             "keep `.classpath` in sync automatically, and jdtls reloads the project model when it "
-            "changes; restart jdtls if completion ever looks stale. Windows `run.bat` does not "
-            "refresh `.classpath` yet; use `./run.sh` from Git Bash/WSL after changing jars. "
-            "`jgen` creates single-module projects only; multi-module trees should be created by "
-            "hand or with the build tool's own init."
+            "changes; restart jdtls if completion ever looks stale. `jgen` creates single-module "
+            "projects only; multi-module trees should be created by hand or with the build tool's "
+            "own init."
         )
     else:
         layout = (

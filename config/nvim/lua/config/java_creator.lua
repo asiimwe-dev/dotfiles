@@ -1,8 +1,6 @@
 -- ~/.config/nvim/lua/config/java_creator.lua
 local M = {}
 
-local is_windows = vim.uv.os_uname().sysname:find("Windows") ~= nil
-
 ----------------------------------------------------------------------
 -- Async UI Prompts (Flattened Callback Hell via Coroutines)
 ----------------------------------------------------------------------
@@ -193,7 +191,6 @@ local PLAIN_ROOT_MARKERS = {
 	"build.gradle.kts",
 	"build.xml",
 	"run.sh",
-	"run.bat",
 	".project",
 	".classpath",
 	"nbproject",
@@ -434,7 +431,6 @@ function M._run_generic(root, src_roots, extra_cp)
 		return
 	end
 
-	local sep = is_windows and ";" or ":"
 	local cp_parts = { bin_dir }
 	for _, libdir in ipairs({ root .. "/lib", root .. "/libs" }) do
 		if vim.fn.isdirectory(libdir) == 1 then
@@ -444,7 +440,7 @@ function M._run_generic(root, src_roots, extra_cp)
 	for _, entry in ipairs(extra_cp or {}) do
 		table.insert(cp_parts, entry)
 	end
-	local cp = table.concat(cp_parts, sep)
+	local cp = table.concat(cp_parts, ":")
 
 	local escaped_files = {}
 	for _, f in ipairs(java_files) do
@@ -543,7 +539,7 @@ local function resolve_gradle_classpath(root, gradlew, callback)
 			for line in (res.stdout or ""):gmatch("[^\r\n]+") do
 				parts[#parts + 1] = line
 			end
-			callback(#parts > 0 and table.concat(parts, is_windows and ";" or ":") or nil)
+			callback(#parts > 0 and table.concat(parts, ":") or nil)
 		end)
 	)
 	if not ok then
@@ -843,9 +839,7 @@ function M.run_project()
 
 		local is_spring = pom_content:find("spring%-boot") ~= nil
 		local has_exec_plugin = pom_content:find("exec%-maven%-plugin") ~= nil
-		local mvn_bin = (vim.fn.filereadable(root .. "/mvnw") == 1 or vim.fn.filereadable(root .. "/mvnw.cmd") == 1)
-				and (is_windows and ".\\mvnw.cmd" or "./mvnw")
-			or "mvn"
+		local mvn_bin = vim.fn.filereadable(root .. "/mvnw") == 1 and "./mvnw" or "mvn"
 
 		if is_spring then
 			run_cmd = string.format("cd %s && %s spring-boot:run", vim.fn.shellescape(root), mvn_bin)
@@ -876,11 +870,7 @@ function M.run_project()
 			f:close()
 		end
 
-		local gradlew = (
-			vim.fn.filereadable(root .. "/gradlew") == 1 or vim.fn.filereadable(root .. "/gradlew.bat") == 1
-		)
-				and (is_windows and ".\\gradlew.bat" or "./gradlew")
-			or "gradle"
+		local gradlew = vim.fn.filereadable(root .. "/gradlew") == 1 and "./gradlew" or "gradle"
 
 		local is_spring = gradle_content:find("spring%-boot") ~= nil
 			or gradle_content:find("org.springframework.boot") ~= nil
@@ -908,13 +898,9 @@ function M.run_project()
 			end)
 			return
 		end
-	elseif is_windows and vim.fn.filereadable(root .. "/run.bat") == 1 then
-		-- Prefer the native batch file on Windows (cmd / PowerShell).
-		run_cmd = string.format("cd /d %s && run.bat", vim.fn.shellescape(root))
 	elseif vim.fn.filereadable(root .. "/run.sh") == 1 then
 		-- Use an explicit bash invocation so it works even when the
-		-- execute bit is missing or the shell is not already bash
-		-- (common under Git Bash / WSL / macOS).
+		-- execute bit is missing or the shell is not already bash.
 		local bash = (vim.fn.executable("bash") == 1) and "bash" or "sh"
 		run_cmd = string.format("cd %s && %s ./run.sh", vim.fn.shellescape(root), bash)
 	elseif
