@@ -98,14 +98,39 @@ local function refresh_jdtls_project(root)
 	if not client or vim.bo.filetype ~= "java" then
 		return
 	end
-	local uri = vim.uri_from_bufnr(0)
+	local bufnr = vim.api.nvim_get_current_buf()
+	local uri = vim.uri_from_bufnr(bufnr)
+
+	-- These are notifications, not LSP requests. Sending them with
+	-- client:request() makes LSP4J reject the void handler with "expected a
+	-- CompletableFuture", even though the server still runs the update.
 	pcall(function()
-		client:request("java/projectConfigurationUpdate", { uri = uri }, function(err)
-			if err then
-				vim.lsp.log.warn("jdtls project refresh: " .. tostring(err.message))
-			end
-		end, 0)
+		client:notify("java/projectConfigurationsUpdate", { identifiers = { { uri = uri } } })
 	end)
+
+	-- The project update job is asynchronous and does not revalidate open
+	-- files on its own, so unresolved-import diagnostics would otherwise
+	-- linger until the buffer is reloaded. Reconcile this file once the job
+	-- has had time to reload .classpath.
+	vim.defer_fn(function()
+		if not vim.api.nvim_buf_is_valid(bufnr) then
+			return
+		end
+		local active = vim.lsp.get_clients({ bufnr = bufnr, name = "jdtls" })[1]
+		if not active then
+			return
+		end
+		pcall(function()
+			active:request("workspace/executeCommand", {
+				command = "java.project.refreshDiagnostics",
+				arguments = { vim.uri_from_bufnr(bufnr), "thisFile", false },
+			}, function(err)
+				if err then
+					vim.lsp.log.warn("jdtls diagnostics refresh: " .. tostring(err.message))
+				end
+			end, bufnr)
+		end)
+	end, 500)
 end
 
 ---Refresh .classpath for plain jgen projects before compiling/running.
