@@ -136,3 +136,27 @@ vim.api.nvim_create_user_command("JavaRun", java("run_project"), {
 
 map("n", "<leader>jn", "<cmd>JavaNew<cr>", { desc = "Java: New Class / Type" })
 map("n", "<leader>jr", "<cmd>JavaRun<cr>", { desc = "Java: Run project" })
+
+-- Live preview for static HTML/CSS/JS projects. The server is
+-- live-preview.nvim; config/live_preview.lua pins its webroot to the project
+-- root and opens the page in Brave.
+local function live_preview(fn)
+	return function()
+		local ok, preview = pcall(require, "config.live_preview")
+		if not ok then
+			vim.notify("Failed to load config/live_preview: " .. tostring(preview), vim.log.levels.ERROR)
+			return
+		end
+		preview[fn]()
+	end
+end
+
+vim.api.nvim_create_user_command("LivePreviewStart", live_preview("start"), {
+	desc = "Preview: Start static site and open in Brave",
+})
+vim.api.nvim_create_user_command("LivePreviewStop", live_preview("stop"), {
+	desc = "Preview: Stop static site server",
+})
+
+map("n", "<leader>Ps", "<cmd>LivePreviewStart<cr>", { desc = "Preview: Start / Open in Brave" })
+map("n", "<leader>Px", "<cmd>LivePreviewStop<cr>", { desc = "Preview: Stop" })
