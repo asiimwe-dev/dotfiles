@@ -171,28 +171,28 @@ local function open_browser(url)
 	return false
 end
 
-function M.start()
+--- @param root string
+--- @param page_file string
+local function start_at(root, page_file)
+	local entry = find_entry(root, page_file)
+	if not entry then
+		notify("No HTML entry point found in " .. root, vim.log.levels.WARN)
+		return
+	end
+
+	-- live-preview's dynamic_root uses the entry file's directory as the
+	-- server webroot. Normally that is the project root (index.html); for an
+	-- index-less project it can be the selected page's folder.
+	local webroot = vim.fs.dirname(entry)
+	local page = page_path(webroot, page_file)
+
 	local ok, live = pcall(require, "livepreview")
 	if not ok then
 		notify("live-preview.nvim is not available: " .. tostring(live), vim.log.levels.ERROR)
 		return
 	end
 
-	local root, file = find_project()
-	if not root then
-		notify("No static web project found (need index.html or an HTML buffer).", vim.log.levels.WARN)
-		return
-	end
-
-	local entry = find_entry(root, file)
-	if not entry then
-		notify("No HTML entry point found in " .. root, vim.log.levels.WARN)
-		return
-	end
-
-	local page = page_path(root, file)
-
-	if live.is_running() and active_root == root and active_port then
+	if live.is_running() and active_root == webroot and active_port then
 		local url = ("http://127.0.0.1:%d/%s"):format(active_port, vim.uri_encode(page))
 		if open_browser(url) then
 			notify("Live preview: " .. url)
@@ -225,7 +225,7 @@ function M.start()
 		return
 	end
 
-	active_root, active_port = root, port
+	active_root, active_port = webroot, port
 	local url = ("http://127.0.0.1:%d/%s"):format(port, vim.uri_encode(page))
 
 	if not open_browser(url) then
@@ -233,6 +233,46 @@ function M.start()
 		return
 	end
 	notify("Live preview: " .. url)
+end
+
+function M.start()
+	local root, file = find_project()
+	if not root then
+		notify("No static web project found (need index.html or an HTML buffer).", vim.log.levels.WARN)
+		return
+	end
+
+	local page_file = file and is_html(file) and file or vim.fs.joinpath(root, "index.html")
+	start_at(root, page_file)
+end
+
+function M.pick()
+	local ok, Snacks = pcall(require, "snacks")
+	if not ok then
+		notify("Snacks picker is not available: " .. tostring(Snacks), vim.log.levels.ERROR)
+		return
+	end
+
+	local root = find_project() or vim.uv.cwd()
+	if not root then
+		notify("No directory to search for HTML pages.", vim.log.levels.WARN)
+		return
+	end
+
+	Snacks.picker.files({
+		cwd = root,
+		ft = { "html", "htm" },
+		title = "Preview Page",
+		confirm = function(picker, item)
+			local path = Snacks.picker.util.path(item)
+			picker:close()
+			if path then
+				vim.schedule(function()
+					start_at(root, path)
+				end)
+			end
+		end,
+	})
 end
 
 function M.stop()

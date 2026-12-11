@@ -154,9 +154,13 @@ end
 vim.api.nvim_create_user_command("LivePreviewStart", live_preview("start"), {
 	desc = "Preview: Start static site and open in Brave",
 })
+vim.api.nvim_create_user_command("LivePreviewPick", live_preview("pick"), {
+	desc = "Preview: Pick an HTML page to render",
+})
 vim.api.nvim_create_user_command("LivePreviewStop", live_preview("stop"), {
 	desc = "Preview: Stop static site server",
 })
 
 map("n", "<leader>Ps", "<cmd>LivePreviewStart<cr>", { desc = "Preview: Start / Open in Brave" })
+map("n", "<leader>Pp", "<cmd>LivePreviewPick<cr>", { desc = "Preview: Pick Page" })
 map("n", "<leader>Px", "<cmd>LivePreviewStop<cr>", { desc = "Preview: Stop" })
