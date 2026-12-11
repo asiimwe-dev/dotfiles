@@ -22,3 +22,6 @@ fi
 # export STARSHIP_TRANSIENT=1
 # NOTE: runtime toggles (starship-transient/starship-full/starship-reset) persist
 # in ~/.local/state/starship.transient and override this baseline until reset.
+
+# zk notebook used by zk-nvim and by `zk` when outside the notebook directory.
+export ZK_NOTEBOOK_DIR="$HOME/Documents/Notes"

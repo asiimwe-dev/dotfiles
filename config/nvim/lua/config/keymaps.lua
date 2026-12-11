@@ -139,7 +139,7 @@ map("n", "<leader>jr", "<cmd>JavaRun<cr>", { desc = "Java: Run project" })
 
 -- Live preview for static HTML/CSS/JS projects. The server is
 -- live-preview.nvim; config/live_preview.lua pins its webroot to the project
--- root and opens the page in Brave.
+-- root and opens the page in the OS default browser.
 local function live_preview(fn)
 	return function()
 		local ok, preview = pcall(require, "config.live_preview")
@@ -152,7 +152,7 @@ local function live_preview(fn)
 end
 
 vim.api.nvim_create_user_command("LivePreviewStart", live_preview("start"), {
-	desc = "Preview: Start static site and open in Brave",
+	desc = "Preview: Start static site and open in default browser",
 })
 vim.api.nvim_create_user_command("LivePreviewPick", live_preview("pick"), {
 	desc = "Preview: Pick an HTML page to render",
@@ -161,6 +161,6 @@ vim.api.nvim_create_user_command("LivePreviewStop", live_preview("stop"), {
 	desc = "Preview: Stop static site server",
 })
 
-map("n", "<leader>Ps", "<cmd>LivePreviewStart<cr>", { desc = "Preview: Start / Open in Brave" })
+map("n", "<leader>Ps", "<cmd>LivePreviewStart<cr>", { desc = "Preview: Start / Open in Browser" })
 map("n", "<leader>Pp", "<cmd>LivePreviewPick<cr>", { desc = "Preview: Pick Page" })
 map("n", "<leader>Px", "<cmd>LivePreviewStop<cr>", { desc = "Preview: Stop" })

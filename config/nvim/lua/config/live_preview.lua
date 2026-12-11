@@ -2,14 +2,13 @@
 --
 -- Live preview for plain static web projects. The HTTP server and reload
 -- client come from live-preview.nvim; this module pins its webroot to the
--- detected project root and opens the page in Brave.
+-- detected project root and opens the page in the OS default browser.
 --
 -- Deliberately not a framework runner: no HMR, no SPA history fallback.
 
 local M = {}
 
 local DEFAULT_PORT = 5500
-local BRAVE_CANDIDATES = { "brave-origin-stable", "brave-browser", "brave", "brave-origin" }
 
 --- @type string|nil
 local active_root
@@ -155,20 +154,26 @@ end
 --- @param url string
 --- @return boolean
 local function open_browser(url)
-	for _, candidate in ipairs(BRAVE_CANDIDATES) do
-		if vim.fn.executable(candidate) == 1 then
-			local job = vim.fn.jobstart({ candidate, url }, { detach = true })
-			if job > 0 then
-				return true
-			end
-		end
+	-- Delegate to the OS default handler (xdg-open, open, cmd.exe, wslview).
+	-- vim.ui.open returns nil plus an error when no opener is available.
+	local ok, handle = pcall(vim.ui.open, url)
+	if ok and handle then
+		return true
 	end
 
-	if vim.fn.executable("xdg-open") == 1 then
-		return vim.fn.jobstart({ "xdg-open", url }, { detach = true }) > 0
+	-- Fallback for older Neovim versions without vim.ui.open.
+	local cmd
+	if vim.fn.has("mac") == 1 then
+		cmd = { "open", url }
+	elseif vim.fn.has("win32") == 1 then
+		cmd = { "cmd.exe", "/c", "start", "", url }
+	elseif vim.fn.executable("xdg-open") == 1 then
+		cmd = { "xdg-open", url }
+	elseif vim.fn.executable("wslview") == 1 then
+		cmd = { "wslview", url }
 	end
 
-	return false
+	return cmd ~= nil and vim.fn.jobstart(cmd, { detach = true }) > 0
 end
 
 --- @param root string
