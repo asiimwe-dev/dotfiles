@@ -9,6 +9,7 @@ return {
 				{ "<leader>a", group = "actions" },
 				{ "<leader>h", group = "history" },
 				{ "<leader>j", group = "java" },
+				{ "<leader>z", group = "zk" },
 			},
 		},
 	},
