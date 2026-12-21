@@ -63,6 +63,7 @@ return {
 				scss = prettier,
 				less = prettier,
 				yaml = prettier,
+				["yaml.docker-compose"] = prettier,
 				markdown = prettier, -- (replaces the markdown extra's markdownlint-cli2 formatter, as before)
 				["markdown.mdx"] = prettier,
 				toml = { "taplo" },
@@ -150,6 +151,9 @@ return {
 		opts = function(_, opts)
 			opts.linters_by_ft = opts.linters_by_ft or {}
 			opts.linters_by_ft.markdown = {}
+			-- util.dot installs shellcheck but LazyVim does not wire it up.
+			opts.linters_by_ft.sh = { "shellcheck" }
+			opts.linters_by_ft.bash = { "shellcheck" }
 
 			local phpcs = require("lint").linters.phpcs
 			local global_ruleset = vim.fn.stdpath("config") .. "/php/phpcs.xml"

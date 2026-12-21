@@ -81,6 +81,15 @@ return {
 						},
 					},
 				},
+
+				-- Not enabled by any LazyVim language extra here: these Mason
+				-- packages are leftovers from earlier setups. Exclude them so
+				-- mason-lspconfig does not auto-enable unconfigured servers
+				-- (Kotlin's also crashes on the current JDK 25 runtime). Remove
+				-- the matching line when enabling the corresponding lang extra.
+				elixirls = { enabled = false },
+				gopls = { enabled = false },
+				kotlin_language_server = { enabled = false },
 			},
 		},
 	},
