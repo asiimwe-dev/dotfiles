@@ -69,11 +69,6 @@ M.ref_text = tint(M.sky, 0.14) -- #0a2d3d
 M.ref_read = tint(M.teal, 0.14) -- #083035
 M.ref_write = tint(M.red, 0.14) -- #251e29
 
--- Inlay hints: dimmer teal on a neutral slate chip so LSP annotations read
--- as metadata instead of typed code.
-M.inlay_fg = tint(M.teal, 0.72) -- #219f92
-M.inlay_bg = tint(M.slate, 0.14) -- #162934
-
 -- Floating-window edges (pickers, hovers, diagnostics). The colorscheme's
 -- stock base02 border is only ~1.4:1 over bg_base and vanishes against the
 -- blurred desktop; 75% teal keeps the transparent glass card but gives a

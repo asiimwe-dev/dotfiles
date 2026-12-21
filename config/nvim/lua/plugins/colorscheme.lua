@@ -68,10 +68,8 @@ return {
 				hl.DiagnosticVirtualTextInfo = { fg = P.sky, bg = "NONE", italic = true }
 				hl.DiagnosticVirtualTextHint = { fg = P.teal, bg = "NONE", italic = true }
 
-				-- Inlay hints are server annotations, not editable code: a dimmer
-				-- teal on a neutral slate chip (plus italic) keeps them legible
-				-- without looking typed.
-				hl.LspInlayHint = { fg = P.inlay_fg, bg = P.inlay_bg, italic = true }
+				-- Inlay hints: same treatment (colorscheme uses a violet block).
+				hl.LspInlayHint = { fg = P.slate, bg = "NONE", italic = true }
 
 				-- Reference highlights: a faint accent tint over the background
 				-- instead of an underline, which read like a hover link. The
