@@ -29,6 +29,36 @@ nvim                                   # then :Copilot auth once, :checkhealth
 After pulling this audit's changes on an existing machine run `:Lazy clean`
 then `:Lazy sync`, and commit the updated `lazy-lock.json`.
 
+## Local SQL connections
+
+Database credentials are deliberately **not** tracked in this repo (or the
+dotfiles snapshot). Put them in `~/.config/sqls/connections.lua` (mode `600`):
+
+```lua
+return {
+	{
+		name = "peerpass", -- shown in DBUI and sqls
+		driver = "postgresql", -- sqls driver (postgresql, sqlite3, mysql, ...)
+		dsn = "host=localhost port=5432 user=peerpass password=... dbname=peerpass sslmode=disable",
+		url = "postgresql://peerpass:...@localhost:5432/peerpass?sslmode=disable",
+	},
+	{
+		name = "sovereign_gate",
+		driver = "sqlite3",
+		dsn = "/path/to/sovereign_gate.db",
+		url = "sqlite:/path/to/sovereign_gate.db",
+	},
+}
+```
+
+`lua/config/sql.lua` feeds that list to both `vim-dadbod`/DBUI (`vim.g.dbs`)
+and the `sqls` LSP (`settings.sqls.connections` plus the first entry as
+`initializationOptions`). SQL buffers get completion, diagnostics and
+`sqls.nvim` commands: `:SqlsExecuteQuery` / `:SqlsExecuteQueryVertical`,
+`:SqlsShowTables`, `:SqlsShowConnections`, `:SqlsSwitchConnection`,
+`:SqlsShowDatabases`, `:SqlsSwitchDatabase`. DBUI is on `<leader>D` and runs
+queries from its SQL buffers on `<leader>S`.
+
 ## Key changes vs. the previous config
 
 | Removed | Use instead |

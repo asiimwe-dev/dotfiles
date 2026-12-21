@@ -69,8 +69,7 @@ return {
 				html = {},
 				dockerls = {},
 
-				-- SQL
-				sqls = {},
+				-- SQL: sqls server + connection settings live in plugins/sql.lua.
 
 				-- PHP – Intelephense (formatting owned by conform + php-cs-fixer)
 				intelephense = {
