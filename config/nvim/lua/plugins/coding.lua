@@ -3,9 +3,9 @@ return {
 	-- Disable LazyVim's default mini.pairs (updated repository namespace)
 	{ "nvim-mini/mini.pairs", enabled = false },
 
-	-- DAP is enabled through lazyvim.plugins.extras.dap.core (Java debugging
-	-- and the jdtls test runner need it). Python debugging stays disabled.
-	{ "mfussenegger/nvim-dap-python", enabled = false },
+	-- Debugging is provided by lazyvim.plugins.extras.dap.core; the Python
+	-- extra wires nvim-dap-python/debugpy, and Flutter uses flutter-tools' DAP
+	-- integration. No language debugger is disabled here.
 
 	-- Auto-close & auto-rename HTML/JSX/XML tags
 	{

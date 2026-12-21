@@ -244,9 +244,11 @@ return {
 					prefix = "// ",
 				},
 
-				-- Debugging through nvim-dap is opt-in (needs mfussenegger/nvim-dap).
+				-- nvim-dap integration: :FlutterRun starts under the debugger,
+				-- and flutter-tools registers the Dart adapter/launch configs
+				-- (breakpoints, stepping, dap-ui).
 				debugger = {
-					enabled = false,
+					enabled = true,
 				},
 
 				dev_log = {
