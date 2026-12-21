@@ -35,6 +35,9 @@ opt.showtabline = 0 -- no tab/buffer bar; use the buffer picker (<leader>,)
 -- terminal for mouse reports, so kitty's own selection still works normally.
 opt.mouse = ""
 vim.o.winborder = "rounded" -- Neovim 0.11+: rounded borders on every float
+-- Appending a map entry is valid at runtime; LuaLS's Option:append stub only
+-- accepts strings (Neovim runtime annotation lag), so silence just this line.
+---@diagnostic disable-next-line: param-type-mismatch
 opt.fillchars:append({ eob = " " }) -- no ~ down empty lines
 opt.signcolumn = "yes"
 opt.scrolloff = 8
