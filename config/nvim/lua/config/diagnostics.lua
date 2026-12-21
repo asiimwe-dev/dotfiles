@@ -64,9 +64,9 @@ local levels = {
 	{ label = "errors only", min = sev.ERROR },
 }
 
--- Default to everything (hints included); <leader>uv raises the floor one
--- step at a time: everything -> errors+warnings -> errors only -> everything.
-local current = 1
+-- Default to errors + warnings. <leader>uv cycles the inline floor:
+-- errors+warnings -> errors only -> everything (hints included).
+local current = 2
 
 --- Resolver for vim.diagnostic.config: Neovim calls this on every render, so
 --- the level survives LazyVim applying its own diagnostics config when
