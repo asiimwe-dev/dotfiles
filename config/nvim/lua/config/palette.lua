@@ -69,6 +69,16 @@ M.ref_text = tint(M.sky, 0.14) -- #0a2d3d
 M.ref_read = tint(M.teal, 0.14) -- #083035
 M.ref_write = tint(M.red, 0.14) -- #251e29
 
+-- Inlay hints: transparent, but a distinct violet so server annotations don't
+-- read as user-typed code.
+M.inlay_fg = tint(M.violet, 0.78) -- #8371ca
+
+-- Transparent glass structure: visible edges/guides over a clear background
+-- without opaque blocks. Scope uses the same hue a notch brighter.
+M.window_separator = tint(M.teal, 0.30) -- #0f4e4e
+M.indent = tint(M.teal, 0.24) -- #0c4345
+M.indent_scope = tint(M.teal, 0.45) -- #156b66
+
 -- Floating-window edges (pickers, hovers, diagnostics). The colorscheme's
 -- stock base02 border is only ~1.4:1 over bg_base and vanishes against the
 -- blurred desktop; 75% teal keeps the transparent glass card but gives a

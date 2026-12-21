@@ -68,8 +68,21 @@ return {
 				hl.DiagnosticVirtualTextInfo = { fg = P.sky, bg = "NONE", italic = true }
 				hl.DiagnosticVirtualTextHint = { fg = P.teal, bg = "NONE", italic = true }
 
-				-- Inlay hints: same treatment (colorscheme uses a violet block).
-				hl.LspInlayHint = { fg = P.slate, bg = "NONE", italic = true }
+				-- Inlay hints: transparent (no chip), but a distinct violet so
+				-- server annotations read as metadata instead of typed code.
+				hl.LspInlayHint = { fg = P.inlay_fg, bg = "NONE", italic = true }
+
+				-- Transparent glass structure: quiet teal edges and guides instead
+				-- of the stock near-invisible base02 lines and indigo scope.
+				hl.WinSeparator = { fg = P.window_separator }
+				hl.SnacksIndent = { fg = P.indent, nocombine = true }
+				hl.SnacksIndentScope = { fg = P.indent_scope, nocombine = true }
+
+				-- Sticky Treesitter context is an overlay, so it needs a surface to
+				-- hide the lines beneath it: the palette's dark surface rather than
+				-- an indigo band, with a thin teal rule along the bottom.
+				hl.TreesitterContext = { bg = P.bg_alt }
+				hl.TreesitterContextBottom = { sp = P.indent_scope, underline = true }
 
 				-- Reference highlights: a faint accent tint over the background
 				-- instead of an underline, which read like a hover link. The
