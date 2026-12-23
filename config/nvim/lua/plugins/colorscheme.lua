@@ -114,6 +114,36 @@ return {
 				hl.SnacksPickerTitle = { fg = P.teal, bg = "NONE", bold = true }
 				hl.SnacksPickerPreviewTitle = { fg = P.teal, bg = "NONE", bold = true }
 
+				-- Picker rows: calm typography, with the icons carrying the
+				-- colour. Shared by every picker (including the explorer drawer)
+				-- so there is no special explorer palette.
+				hl.SnacksPickerFile = { fg = P.fg }
+				hl.SnacksPickerDirectory = { fg = P.sky, bold = true }
+				hl.SnacksPickerDir = { fg = P.comment }
+				hl.SnacksPickerTree = { fg = P.indent }
+				hl.SnacksPickerPathHidden = { fg = P.comment }
+				hl.SnacksPickerPathIgnored = { fg = P.muted, italic = true }
+				hl.SnacksPickerListCursorLine = { fg = P.soft, bg = P.selection }
+				hl.SnacksPickerMatch = { fg = P.teal, bold = true }
+				hl.SnacksPickerPrompt = { fg = P.teal }
+				hl.SnacksPickerInputSearch = { fg = P.soft }
+				hl.SnacksPickerTotals = { fg = P.comment }
+				hl.SnacksPickerDesc = { fg = P.comment }
+				hl.SnacksPickerComment = { fg = P.comment }
+
+				-- Git badges in the picker: semantic hues, kept to the small
+				-- status glyph instead of tinting the whole filename.
+				hl.SnacksPickerGitStatus = { fg = P.slate }
+				hl.SnacksPickerGitStatusAdded = { fg = P.green }
+				hl.SnacksPickerGitStatusModified = { fg = P.yellow }
+				hl.SnacksPickerGitStatusDeleted = { fg = P.red }
+				hl.SnacksPickerGitStatusRenamed = { fg = P.purple }
+				hl.SnacksPickerGitStatusCopied = { fg = P.purple }
+				hl.SnacksPickerGitStatusStaged = { fg = P.teal }
+				hl.SnacksPickerGitStatusUntracked = { fg = P.slate }
+				hl.SnacksPickerGitStatusIgnored = { fg = P.comment }
+				hl.SnacksPickerGitStatusUnmerged = { fg = P.red, bold = true }
+
 				-- blink.cmp draws the completion menu, its documentation popup
 				-- and signature help. LSP only supplies the items; the boxes
 				-- themselves are client-side and use BlinkCmp*Border groups,

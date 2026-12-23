@@ -12,8 +12,51 @@ return {
 		"folke/snacks.nvim",
 		opts = function(_, opts)
 			opts.picker = vim.tbl_deep_extend("force", opts.picker or {}, {
-				-- filename first, truncated path after
-				formatters = { file = { filename_first = true } },
+				-- filename first, truncated path after. Keep filenames in their
+				-- file/directory colour; Git state lives in the right-hand badge.
+				formatters = { file = { filename_first = true, git_status_hl = false } },
+				sources = {
+					-- Transient left-hand glass file drawer. Unlike the default
+					-- `sidebar` split it floats over the editor, never shrinks or
+					-- reserves a window, and closes as soon as it has done its job.
+					explorer = {
+						auto_close = true,
+						jump = { close = true },
+						layout = {
+							preset = "sidebar",
+							preview = false,
+							-- The list has focus when the drawer opens; `/` reveals
+							-- the filter. A visible boxed header would just duplicate
+							-- the card title and cost tree rows.
+							auto_hide = { "input" },
+							config = function(layout)
+								local root = layout.layout
+								root.position = "float"
+								root.backdrop = 60
+								root.row = 1
+								root.col = 1
+								root.width = 34 -- + rounded border = 36 columns
+								root.min_width = 30
+								root.height = 0.94
+								root.border = true
+								root.title = "{title} {live} {flags}"
+								-- Sidebar's input used to carry the title and its own
+								-- frame. Leave the title on the outer card and give the
+								-- filter the same thin bottom rule as normal pickers.
+								for _, child in ipairs(root) do
+									if child.win == "input" then
+										child.height = 1
+										child.border = "bottom"
+										child.title = ""
+									elseif child.win == "list" then
+										child.border = "none"
+									end
+								end
+								return layout
+							end,
+						},
+					},
+				},
 				-- LazyVim's `s` / `<a-s>` flash action only moves the selection.
 				-- `<a-S>` / `<a-o>` does the same search but also opens the result.
 				actions = {
