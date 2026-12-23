@@ -14,7 +14,7 @@ return {
 		opts = {
 			scroll = { enabled = false },
 			notifier = { enabled = false },
-			indent = { animate = { enabled = false } }, -- static guides, no scope animation
+			indent = { animate = { enabled = true } }, -- static guides, no scope animation
 		},
 	},
 

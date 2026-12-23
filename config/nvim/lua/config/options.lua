@@ -38,10 +38,11 @@ vim.o.winborder = "rounded" -- Neovim 0.11+: rounded borders on every float
 -- Appending a map entry is valid at runtime; LuaLS's Option:append stub only
 -- accepts strings (Neovim runtime annotation lag), so silence just this line.
 ---@diagnostic disable-next-line: param-type-mismatch
-opt.fillchars:append({ eob = " " }) -- no ~ down empty lines
+opt.fillchars:append({ eob = "~" }) -- no ~ down empty lines
 opt.signcolumn = "yes"
 opt.scrolloff = 8
 opt.sidescrolloff = 8
+opt.breakindent = true -- preserve indent when narrow windows auto-wrap lines
 opt.jumpoptions = "stack,view" -- <C-o> pops predictably across files/windows
 
 -- Clipboard: LazyVim deliberately leaves this empty over SSH (no provider,
