@@ -5,7 +5,7 @@ LazyVim-based, Neovim **0.11+** (the config refuses to start on older versions).
 ```
 init.lua                 version guard → config.lazy
 lua/config/              options, keymaps, autocmds, palette, ai (Copilot), java_creator, line_number_hl
-lua/plugins/             one file per concern (lsp, formatting, ui, lualine, incline, dashboard, …)
+lua/plugins/             one file per concern (lsp, formatting, ui, lualine, dashboard, …)
 scripts/smoke-test.sh    headless boot + stylua check (also run by CI)
 lazyvim.json             enabled LazyVim extras
 ```
@@ -67,5 +67,5 @@ queries from its SQL buffers on `<leader>S`.
 | `ns` (flash) | flash's default `s` is back |
 | `;f ;r ;e ;j ;m`, `\\` | `<leader>ff` `<leader>sg` `<leader>sd` `<leader>sj` `<leader>sm` `<leader>,` |
 | `jj` / `jk` mappings | better-escape.nvim (same keys, no delay) |
-| bufferline, dressing.nvim, Snacks notifier, `ai.copilot` extra | incline pill, Snacks.input/picker, nvim-notify + noice, `config/ai.lua` |
+| bufferline, dressing.nvim, Snacks notifier, `ai.copilot` extra | native winbar pill (config/winbar.lua), Snacks.input/picker, nvim-notify + noice, `config/ai.lua` |
 | `:JavaNewFile` | `:JavaNew` |

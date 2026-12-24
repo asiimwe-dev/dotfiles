@@ -70,9 +70,9 @@ local refresh_statusline = debounce(30, function()
 	if not package.loaded["lualine"] then
 		return
 	end
-	-- With globalstatus a plain redraw re-evaluates every component; cheaper
-	-- than lualine.refresh(), which rebuilds more than we need.
-	vim.cmd("redrawstatus")
+	-- lualine stores a pre-rendered string, so `redrawstatus` would repaint the
+	-- old one. Ask lualine to rebuild it.
+	require("lualine").refresh({ scope = "window", place = { "statusline" }, force = true })
 end)
 
 vim.api.nvim_create_autocmd({ "RecordingEnter", "RecordingLeave", "VimResized", "FocusGained", "DirChanged" }, {

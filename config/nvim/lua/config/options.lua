@@ -23,10 +23,14 @@ vim.g.lazyvim_php_lsp = "intelephense"
 -- cursor stops instead of flashing on every move.
 vim.g.Illuminate_delay = 200
 
+-- LazyVim's lualine spec loads trouble.nvim for a symbols segment that our
+-- lualine `opts` discards. Turn it off so trouble stays lazy.
+vim.g.trouble_lualine = false
+
 local opt = vim.opt
 
 -- UI
-opt.winbar = "" -- incline.nvim floats the filename pill instead
+opt.winbar = "" -- set per split by config/winbar.lua
 opt.conceallevel = 2 -- hide markdown markup unless the cursor is on the line
 opt.showtabline = 0 -- no tab/buffer bar; use the buffer picker (<leader>,)
 

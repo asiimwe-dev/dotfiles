@@ -15,7 +15,9 @@ local function run_cmd(command)
 end
 
 local function refresh_statusline()
-	vim.cmd("redrawstatus")
+	if package.loaded["lualine"] then
+		require("lualine").refresh({ scope = "window", place = { "statusline" }, force = true })
+	end
 end
 
 -- ── Privacy guard ────────────────────────────────────────────────────────

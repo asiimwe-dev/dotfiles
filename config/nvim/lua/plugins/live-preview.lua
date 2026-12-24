@@ -6,6 +6,7 @@
 return {
 	{
 		"brianhuster/live-preview.nvim",
+		lazy = true, -- loaded on the first require() from config/live_preview.lua
 		config = function()
 			require("livepreview.config").set({
 				port = 5500,

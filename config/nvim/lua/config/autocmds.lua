@@ -221,3 +221,6 @@ vim.api.nvim_create_autocmd({ "WinNew", "WinClosed" }, {
 -- LazyVim loads autocmds on VeryLazy (after initial buffers open), so apply
 -- the initial state once existing windows have settled.
 schedule_update_all_windows_wrap()
+
+-- Filename pill on each split (native winbar).
+require("config.winbar").setup()

@@ -1,6 +1,6 @@
 -- ~/.config/nvim/lua/config/palette.lua
 -- Single source of truth for every hand-picked colour in this config.
--- colorscheme.lua, lualine, incline, dashboard and line_number_hl all read
+-- colorscheme.lua, lualine, winbar, dashboard and line_number_hl all read
 -- from here, so a palette tweak is one edit instead of six.
 --
 -- Canonical Solarized Osaka Glass palette (mirror in kitty.conf, tmux,
