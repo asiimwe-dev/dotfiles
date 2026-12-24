@@ -9,8 +9,8 @@
 local augroup = vim.api.nvim_create_augroup("UserAutocmds", { clear = true })
 
 -- (The blanket "no diagnostics in markdown" autocmd was removed: markdownlint
--- is already disabled in plugins/formatting.lua, and disabling every
--- diagnostic namespace would silently break any future markdown LSP.)
+-- runs through nvim-lint in plugins/formatting.lua, and disabling every
+-- diagnostic namespace would also silence any future markdown LSP.)
 
 -- Ecosystem-standard 2-space indentation (prettier/most style guides) so what
 -- you type already matches what the formatter will produce on save.
@@ -33,6 +33,8 @@ vim.api.nvim_create_autocmd("FileType", {
 		"vue",
 		"svelte",
 		"graphql",
+		"markdown",
+		"markdown.mdx",
 	},
 	callback = function(ev)
 		local bo = vim.bo[ev.buf]
@@ -76,6 +78,8 @@ local PROSE_FILETYPES = {
 	typst = true,
 	gitcommit = true,
 	markdown = true,
+	-- `markdown.mdx` stays out of PROSE_FILETYPES: it should only wrap when
+	-- the window is narrow, not spellcheck JSX/ESM tokens.
 }
 -- Window options that affect `getwininfo().textoff` without resizing the
 -- window itself.

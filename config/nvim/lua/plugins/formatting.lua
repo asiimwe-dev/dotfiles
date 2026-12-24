@@ -64,7 +64,7 @@ return {
 				less = prettier,
 				yaml = prettier,
 				["yaml.docker-compose"] = prettier,
-				markdown = prettier, -- (replaces the markdown extra's markdownlint-cli2 formatter, as before)
+				markdown = prettier, -- formatter only; markdownlint is wired through nvim-lint below
 				["markdown.mdx"] = prettier,
 				toml = { "taplo" },
 				sql = { "sql_formatter" },
@@ -144,18 +144,54 @@ return {
 		end,
 	},
 
-	-- No markdownlint in markdown buffers; phpcs uses the project's ruleset if
-	-- there is one, otherwise PSR-12 (matches what php-cs-fixer formats to).
+	-- Markdown lints through nvim-lint's markdownlint-cli2. Without a project
+	-- markdownlint config it uses the minimal fallback ruleset in
+	-- markdown/markdownlint.json; projects with one keep their own config.
+	-- phpcs uses the project's ruleset if there is one, otherwise PSR-12
+	-- (matches what php-cs-fixer formats to).
 	{
 		"mfussenegger/nvim-lint",
 		opts = function(_, opts)
 			opts.linters_by_ft = opts.linters_by_ft or {}
-			opts.linters_by_ft.markdown = {}
+			opts.linters_by_ft.markdown = { "markdownlint-cli2" }
+			opts.linters_by_ft["markdown.mdx"] = { "markdownlint-cli2" }
 			-- util.dot installs shellcheck but LazyVim does not wire it up.
 			opts.linters_by_ft.sh = { "shellcheck" }
 			opts.linters_by_ft.bash = { "shellcheck" }
 
-			local phpcs = require("lint").linters.phpcs
+			local lint = require("lint")
+			local markdownlint_configs = {
+				".markdownlint-cli2.jsonc",
+				".markdownlint-cli2.yaml",
+				".markdownlint-cli2.cjs",
+				".markdownlint-cli2.mjs",
+				".markdownlint.jsonc",
+				".markdownlint.json",
+				".markdownlint.yaml",
+				".markdownlint.yml",
+				".markdownlint.cjs",
+				".markdownlint.mjs",
+			}
+			local fallback_markdownlint_config = vim.fn.stdpath("config") .. "/markdown/markdownlint.json"
+			local markdownlint = lint.linters["markdownlint-cli2"]
+
+			opts.linters = opts.linters or {}
+			opts.linters["markdownlint-cli2"] = function()
+				local name = vim.api.nvim_buf_get_name(0)
+				local dir = name ~= "" and vim.fn.fnamemodify(name, ":p:h") or vim.fn.getcwd()
+				local config = vim.fs.find(markdownlint_configs, { upward = true, path = dir, limit = 1 })[1]
+				if config then
+					return vim.tbl_extend("force", {}, markdownlint, {
+						args = { "-" },
+						cwd = vim.fs.dirname(config),
+					})
+				end
+				return vim.tbl_extend("force", {}, markdownlint, {
+					args = { "--no-globs", "--config", fallback_markdownlint_config, "-" },
+				})
+			end
+
+			local phpcs = lint.linters.phpcs
 			local global_ruleset = vim.fn.stdpath("config") .. "/php/phpcs.xml"
 			phpcs.args = {
 				"-q",
