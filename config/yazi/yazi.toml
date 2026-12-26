@@ -53,7 +53,7 @@ open = [
   { run = 'for f in %s; do xdg-open "$f" & done', orphan = true, desc = "Open" },
 ]
 
-play_video = [{ run = 'vlc %s', orphan = true, desc = "VLC" }]
+play_video = [{ run = 'mpv %s', orphan = true, desc = "MPV" }]
 
 play_audio = [{ run = 'elisa %s', orphan = true, desc = "Elisa" }]
 
