@@ -1,3 +1,14 @@
+# Open man pages in Neovim (MANPAGER is set in env.zsh). Format to the terminal
+# width minus Neovim's 4-column gutter so pages use the full text area without
+# double-wrapping or the huge padded header that MANWIDTH=999 produces.
+man() {
+  emulate -L zsh
+  local cols=${COLUMNS:-84}
+  (( cols > 12 )) || cols=84
+  local -x MANWIDTH=$(( cols - 4 ))
+  command man "$@"
+}
+
 mkcd() {
   if [[ -z "$1" ]]; then
     echo "Usage: mkcd <directory>"

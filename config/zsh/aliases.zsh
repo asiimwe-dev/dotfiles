@@ -154,7 +154,6 @@ if command -v bat >/dev/null; then
   alias cat="bat --paging=never"
   alias less="bat"
   alias more="bat"
-  export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 fi
 
 # ------------------------------------------------------------------------------

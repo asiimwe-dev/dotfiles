@@ -1,6 +1,11 @@
 export EDITOR="nvim"
 export VISUAL="nvim"
 
+# Open man pages in Neovim (:Man! reads the formatted page from stdin).
+# The man() shell function in functions.zsh sets MANWIDTH dynamically so the
+# page fits Neovim's text area instead of hard-wrapping at the terminal edge.
+export MANPAGER='nvim +Man!'
+
 export CHROME_EXECUTABLE="/usr/bin/brave-origin-stable"
 
 export GNIREHTET_APK="$HOME/Downloads/gnirehtet-linux/gnirehtet-rust-linux64/gnirehtet.apk"
